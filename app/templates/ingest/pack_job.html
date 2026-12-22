@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Check data pack{% endblock %}
+{% block heading %}{% if applied %}Data pack loaded{% elif job.status == "discarded" %}Data pack discarded{% else %}Check the data pack{% endif %}{% endblock %}
+{% block subtitle %}<p>From {{ job.filename }}, {{ job.created_at|date:"j M Y, H:i" }}.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{% url 'ingest:pack' %}">Load another pack</a>{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="stat"><span class="stat-label">{% if applied %}Added{% else %}New{% endif %}</span><span class="stat-value">{{ totals.new }}</span></div>
+  <div class="stat"><span class="stat-label">Changed</span><span class="stat-value">{{ totals.changed }}</span></div>
+  <div class="stat"><span class="stat-label">Already up to date</span><span class="stat-value">{{ totals.unchanged }}</span></div>
+  <div class="stat"><span class="stat-label">With problems</span><span class="stat-value">{{ errors|length }}</span></div>
+</div>
+{% for w in warnings %}<div class="banner is-info">{{ w }}</div>{% endfor %}
+{% for k in kept %}<div class="banner is-info"><span>{{ k }}</span></div>{% endfor %}
+{% if errors %}
+<div class="banner is-warn">Some items cannot be used and will be skipped:</div>
+<ul class="stack is-tight">{% for e in errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if job.status == "preview" %}
+<form method="post" action="{% url 'ingest:job_apply' job.pk %}" class="stack">{% csrf_token %}
+  {% if privileged %}
+  <div class="banner is-danger">This pack gives the roles below to whole directory groups. Everyone in such a group gets the role at their next sign-in. Each one is left out unless you tick it.</div>
+  {% for r in privileged %}
+  <div class="banner is-danger">
+    <label class="checkbox"><input type="checkbox" name="grant" value="{{ r.index }}">
+      Also apply: group <strong>{{ r.after.external_group }}</strong> becomes <strong>{{ r.role_after }}</strong>{% if r.status == "changed" %} (now {{ r.role_before }}){% else %} (new mapping){% endif %}</label>
+  </div>
+  {% endfor %}
+  {% endif %}
+  <div class="row">
+  {% if to_apply or privileged %}<button type="submit" class="btn btn-primary" data-tour="import-apply">{% if to_apply %}Apply {{ to_apply }} change{{ to_apply|pluralize }}{% else %}Apply ticked mappings{% endif %}</button>
+  {% else %}<span class="muted">There is nothing to change: this setup is already loaded.</span>{% endif %}
+  <button type="submit" class="btn btn-quiet" formaction="{% url 'ingest:job_discard' job.pk %}">Discard</button>
+  </div>
+</form>
+{% elif applied %}<div class="banner is-ok">Done. The setup is saved.</div>{% endif %}
+
+{% if mappings %}
+<h2>Group mappings in this pack</h2>
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Directory group</th><th>Role now</th><th>Role from the pack</th><th>What happens</th></tr></thead>
+    <tbody>
+    {% for r in mappings %}
+      <tr>
+        <th scope="row">{{ r.after.external_group }}</th>
+        <td>{{ r.role_before|default:"(not mapped)" }}</td>
+        <td>{{ r.role_after }}</td>
+        <td>{% if r.status == "unchanged" %}<span class="pill is-muted">Up to date</span>
+          {% elif r.privileged and applied and r.outcome == "applied" %}<span class="pill is-danger">Applied (ticked)</span>
+          {% elif r.privileged and applied %}<span class="pill is-muted">Left out</span>
+          {% elif r.privileged %}<span class="pill is-danger">Only if ticked</span>
+          {% elif r.status == "new" %}<span class="pill is-info">New</span>
+          {% else %}<span class="pill is-warn">Changed</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="table-wrap" data-tour="import-preview">
+  <table class="table">
+    <thead><tr><th>Section</th><th class="num">New</th><th class="num">Changed</th><th class="num">Up to date</th></tr></thead>
+    <tbody>
+    {% for s in sections %}
+      <tr><th scope="row">{{ s.name }}</th><td class="num">{{ s.new }}</td><td class="num">{{ s.changed }}</td><td class="num">{{ s.unchanged }}</td></tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted">The pack has no sections.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

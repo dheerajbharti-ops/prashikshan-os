@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{{ task.code }} {{ task.title }}{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    {% if back_activity %}<a class="back-link" href="{% url 'planner:activity' back_activity.pk %}#tasks">← {{ back_activity.title }}</a>
+    {% else %}<a class="back-link" href="{% url 'tasks:index' %}">← Tasks</a>{% endif %}
+    <h1>{{ task.title }}</h1>
+    <p><span class="muted">{{ task.code }}</span> <span class="pill {{ task.pill }}">{{ task.status_text }}</span></p>
+  </div>
+  <div class="page-actions" data-tour="task-status">
+    {% for m in moves %}
+    <form method="post" action="{% url 'tasks:status' task.code %}">{% csrf_token %}
+      <input type="hidden" name="status" value="{{ m.status }}">
+      <button type="submit" class="btn {% if m.primary %}btn-primary{% else %}btn-quiet{% endif %}">{{ m.label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if open_alert %}
+<div class="banner is-warn" role="status">This task has had no update for a while{% if open_alert.escalated_at %} and has gone to the {% term "flag.supervisor" "plural_lower" %}{% endif %}. It clears when {{ task.assignee.name }} posts an update.</div>
+{% endif %}
+{% if task.is_overdue %}<div class="banner is-danger" role="status">Overdue: the {% term "task.target_date" "lower" %} was {{ task.target_date|date:"j M Y" }}.</div>{% endif %}
+<div class="grid-2">
+  <div class="stack">
+    {% if can_update %}
+    <section class="card stack" id="update">
+      <h2>Post an update</h2>
+      <form method="post" action="{% url 'tasks:update' task.code %}" class="stack" data-tour="task-update">{% csrf_token %}
+        {% include "partials/field.html" with field=update_form.text %}
+        {% include "partials/field.html" with field=update_form.issues %}
+        {% include "partials/field.html" with field=update_form.next_action %}
+        <div class="form-actions"><button type="submit" class="btn{% if not moves %} btn-primary{% endif %}">Post update</button></div>
+      </form>
+    </section>
+    {% endif %}
+    <section class="card stack">
+      <h2>Updates</h2>
+      {% if updates %}
+      <ul class="list">
+        {% for u in updates %}
+        <li><div class="list-main">
+          <span class="list-meta">{{ u.author.name }} · {{ u.created_at|date:"j M Y, H:i" }}</span>
+          <span>{{ u.text|linebreaksbr }}</span>
+          {% if u.issues %}<span class="small"><strong>Issues:</strong> {{ u.issues }}</span>{% endif %}
+          {% if u.next_action %}<span class="small"><strong>Next:</strong> {{ u.next_action }}</span>{% endif %}
+        </div></li>
+        {% endfor %}
+      </ul>
+      <p class="hint">{% time_zone_note %}</p>
+      {% else %}<p class="muted">No updates yet.</p>{% endif %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card">
+      <div class="row is-spread"><h2>Details</h2>{% if can_manage %}<a class="btn btn-quiet btn-sm" href="{% url 'tasks:edit' task.code %}">Edit</a>{% endif %}</div>
+      <dl class="kv">
+        <dt>Assignee</dt><dd>{{ task.assignee.name }}</dd>
+        <dt>Raised by</dt><dd>{{ task.originator.name }}</dd>
+        <dt>{% term "task.target_date" %}</dt><dd>{{ task.target_date|date:"j M Y" }}</dd>
+        <dt>Priority</dt><dd>{{ task.get_priority_display }}</dd>
+        {% if task.planned_hours is not None %}<dt>Planned hours</dt><dd>{{ task.planned_hours|floatformat:"-1" }} h</dd>{% endif %}
+        {% if task.development %}<dt>Capability development</dt><dd>Yes{% if task.target_domain %}, towards {{ task.target_domain.name }}{% if is_qualified %} <span class="pill is-ok">Qualified</span>{% endif %}{% endif %}</dd>{% endif %}
+        <dt>{% term "department" %}</dt><dd>{{ task.department.name }}</dd>
+        <dt>Progress</dt><dd><span class="bar" role="img" aria-label="{{ task.progress }}% done"><span data-pct="{{ task.progress }}"></span></span> {{ task.progress }}%</dd>
+        {% if task.activity %}<dt>Activity</dt><dd><a href="{% url 'planner:activity' task.activity_id %}">{{ task.activity.title }}</a></dd>{% endif %}
+        {% if task.project %}<dt>Project</dt><dd><a href="{% url 'tasks:project' task.project_id %}">{{ task.project.name }}</a></dd>{% endif %}
+        {% if tags %}<dt>Tags</dt><dd>{% for t in tags %}<span class="tag">{{ t.name }}</span> {% endfor %}</dd>{% endif %}
+      </dl>
+      {% if task.description %}<p>{{ task.description|linebreaksbr }}</p>{% endif %}
+      {% if can_qualify %}
+      <form method="post" action="{% url 'tasks:mark_qualified' task.code %}" data-tour="task-qualify">{% csrf_token %}
+        <button type="submit" class="btn btn-sm">Mark {{ task.assignee.name }} as qualified in {{ task.target_domain.name }}</button>
+      </form>
+      {% endif %}
+    </section>
+    <section class="card stack" id="subtasks">
+      <h2>Subtasks</h2>
+      {% if subtasks %}
+      <ul class="list">
+        {% for s in subtasks %}
+        <li>
+          <div class="list-main"><span class="list-title">{% if s.status == "done" %}<span class="diff-old">{{ s.title }}</span>{% else %}{{ s.title }}{% endif %}</span>
+            {% if s.target_date or s.planned_hours is not None or s.assignee_id != task.assignee_id %}<span class="list-meta">{% if s.target_date %}{% term "task.target_date" %} {{ s.target_date|date:"j M" }}{% endif %}{% if s.assignee and s.assignee_id != task.assignee_id %} · {{ s.assignee.name }}{% endif %}{% if s.planned_hours is not None %} · {{ s.planned_hours|floatformat:"-1" }} h planned{% endif %}</span>{% endif %}</div>
+          {% if can_edit %}<form method="post" action="{% url 'tasks:subtask_toggle' s.pk %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">{% if s.status == "done" %}Reopen{% else %}Mark done{% endif %}</button></form>
+          {% else %}<span class="pill {% if s.status == 'done' %}is-ok{% else %}is-muted{% endif %}">{{ s.get_status_display }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if can_edit %}
+      <form method="post" action="{% url 'tasks:subtask_add' task.code %}" class="row">{% csrf_token %}
+        <label class="visually-hidden" for="id_title">New subtask</label><input class="input" type="text" name="title" id="id_title" maxlength="200" placeholder="New subtask" required>
+        <label class="visually-hidden" for="id_sub_date">{% term "task.target_date" %}</label><input class="input" type="date" name="target_date" id="id_sub_date">
+        {% if subtask_form.assignee %}
+        <label class="visually-hidden" for="id_sub_assignee">Who does it</label><select class="input" name="assignee" id="id_sub_assignee">
+          <option value="">The task's assignee</option>
+          {% for value, label in subtask_form.fields.assignee.choices %}{% if value %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}
+        </select>
+        <label class="visually-hidden" for="id_sub_hours">Planned hours</label><input class="input input-sm" type="number" name="planned_hours" id="id_sub_hours" min="0" step="0.5" placeholder="Hours">
+        {% endif %}
+        <button type="submit" class="btn btn-quiet btn-sm">Add</button>
+      </form>
+      {% if subtask_form.assignee %}{% include "capacity/_load_hints.html" with hints=load_hints %}{% endif %}
+      {% elif not subtasks %}<p class="muted">None.</p>{% endif %}
+    </section>
+    <section class="card stack" id="milestones">
+      <h2>Milestones</h2>
+      {% if milestones %}
+      <ul class="list">
+        {% for m in milestones %}
+        <li>
+          <div class="list-main"><span class="list-title">{% if m.done %}<span class="diff-old">{{ m.title }}</span>{% else %}{{ m.title }}{% endif %}</span><span class="list-meta">Due {{ m.due_date|date:"j M Y" }}</span></div>
+          {% if can_edit %}<form method="post" action="{% url 'tasks:milestone_toggle' m.pk %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">{% if m.done %}Reopen{% else %}Mark reached{% endif %}</button></form>
+          {% else %}<span class="pill {% if m.done %}is-ok{% else %}is-muted{% endif %}">{% if m.done %}Reached{% else %}Ahead{% endif %}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if can_edit %}
+      <form method="post" action="{% url 'tasks:milestone_add' task.code %}" class="row">{% csrf_token %}
+        <label class="visually-hidden" for="id_ms_title">New milestone</label><input class="input" type="text" name="title" id="id_ms_title" maxlength="200" placeholder="New milestone" required>
+        <label class="visually-hidden" for="id_ms_date">Due date</label><input class="input" type="date" name="due_date" id="id_ms_date" required>
+        <button type="submit" class="btn btn-quiet btn-sm">Add</button>
+      </form>
+      {% elif not milestones %}<p class="muted">None.</p>{% endif %}
+    </section>
+    {% if transfers %}
+    <section class="card stack">
+      <h2>Transfer history</h2>
+      <ul class="list">
+        {% for tr in transfers %}
+        <li><div class="list-main"><span>{{ tr.from_user.name }} → {{ tr.to_user.name }}</span>
+          <span class="list-meta">{{ tr.get_kind_display }} · {{ tr.created_at|date:"j M Y" }}{% if tr.reason %} · {{ tr.reason }}{% endif %}{% if tr.revert_on %} · back on {{ tr.revert_on|date:"j M" }}{% endif %}</span></div>
+          <span class="pill {% if tr.status == 'approved' %}is-ok{% elif tr.status == 'rejected' %}is-danger{% elif tr.status == 'pending' %}is-warn{% else %}is-muted{% endif %}">{{ tr.get_status_display }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if can_manage %}
+    <div class="row"><button type="button" class="btn btn-danger btn-sm" data-dialog-open="delete-task">Delete task</button></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block overlays %}
+{% if can_manage %}
+{% url 'tasks:delete' task.code as delete_url %}
+{% include "partials/confirm_dialog.html" with id="delete-task" title="Delete this task?" text="Its updates, subtasks and milestones go too. This cannot be undone." action=delete_url confirm_label="Delete task" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% load certificate_tags %}{% certificate_health as cert_card %}
+<ul class="list" data-tour="health-certificate">
+  <li>
+    <div class="list-main"><span class="list-title">{{ cert_card.title }}</span><span class="list-meta">{{ cert_card.detail }}</span></div>
+    <span class="pill {{ cert_card.pill }}">{{ cert_card.word }}</span>
+    {% if user.is_super_admin %}<a class="btn btn-sm" href="{% url 'ops:certificate' %}" aria-label="Open Certificate">Open</a>{% endif %}
+  </li>
+</ul>

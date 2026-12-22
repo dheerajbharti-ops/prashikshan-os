@@ -1,0 +1,16 @@
+# Front door with your organisation's certificate (TLS_MODE=organisation):
+# TLS_CERT_ARGS is "/certs/fullchain.pem /certs/privkey.pem".
+# Imported by proxy/Caddyfile; uses its (tls_and_headers) and (training_app) snippets.
+
+training.{$BASE_DOMAIN} {
+	import tls_and_headers
+	import training_app
+}
+
+# Full edition sites (sso., chat., vault.), when present.
+import /etc/caddy/sites.d/*.caddy
+
+# Plain HTTP: send everything to HTTPS (client PCs already trust the organisation's CA).
+http:// {
+	redir https://{host}{uri} permanent
+}

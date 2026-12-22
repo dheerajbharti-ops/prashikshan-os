@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Assignments · {{ batch.code }}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:assignments' %}">← Assignments</a>{% endblock %}
+{% block heading %}Assignments · {{ batch.code }}{% endblock %}
+{% block subtitle %}<p class="muted">{{ batch.course_version.course.title }} · {{ batch.start_date|date:"d M Y" }} to {{ batch.end_date|date:"d M Y" }}{% if counts.red or counts.amber %} · {{ counts.red }} critical, {{ counts.amber }} to check{% endif %}</p>{% endblock %}
+{% block page_actions %}
+<details class="more-menu" data-tour="matrix-more">
+  <summary class="btn btn-quiet">More</summary>
+  <div class="more-panel">
+    <ul class="more-list">
+      <li><a href="{% url 'batches:detail' batch.code %}">{% term "batch" %} page</a></li>
+      <li><a href="{% url 'capacity:coverage' %}?batch={{ batch.code|urlencode }}">Coverage of {{ batch.code }}</a></li>
+      <li><a href="{% url 'capacity:load' %}">Load board</a></li>
+    </ul>
+  </div>
+</details>
+{% if editable and groups or editable and attention %}<button type="submit" form="matrix-form" class="btn btn-primary" data-tour="matrix-save">Save assignments</button>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if has_rows %}
+  <div class="row is-spread">
+    <p class="lead" data-matrix-count>{{ attention_count }} of {{ topic_count }} topic{{ topic_count|pluralize }} need{{ attention_count|pluralize:"s," }} attention</p>
+    {% include "partials/detail_switch.html" with on=detail tour="matrix-detail" keep_name="domain" keep_value=filter_domain.pk %}
+  </div>
+  {% endif %}
+  {% if filter_domain %}
+  <div class="banner is-info">Showing {{ filter_domain.name }} only. <a href="{% url 'capacity:matrix' batch.code %}">Clear the filter</a></div>
+  {% endif %}
+  {% if editable and groups or editable and attention %}
+  <form id="matrix-form" method="post" action="{% url 'capacity:assign_all' batch.code %}">{% csrf_token %}
+    {% if filter_domain %}<input type="hidden" name="domain" value="{{ filter_domain.pk }}">{% endif %}
+  </form>
+  <p class="muted">Pick a main and a standby for as many topics as you like, then select Save assignments once. Each name shows that week's load and capacity.</p>
+  {% endif %}
+  {% if show_all %}
+  {% for group in groups %}
+  <section class="stack">
+    <h2>{{ group.domain.name }}</h2>
+    {% for sub in group.subs.values %}
+    {% if sub.domain %}<h3>{{ sub.domain.name }}</h3>{% endif %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Topic</th><th scope="col" class="num">Periods</th><th scope="col">Main</th><th scope="col">Standby</th></tr></thead>
+        <tbody>
+          {% for item in sub.rows %}{% include "capacity/_matrix_row.html" %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </section>
+  {% if forloop.last and editable %}<div class="form-actions"><button type="submit" form="matrix-form" class="btn">Save assignments</button></div>{% endif %}
+  {% empty %}
+  {% if has_rows %}
+  {% include "partials/empty.html" with title="No topics in this domain" text="Clear the filter to see every topic." %}
+  {% else %}
+  {% url 'courses:index' as courses_url %}
+  {% include "partials/empty.html" with title="This course has no syllabus rows yet" text="Assignments list each syllabus topic. Add or import the {term:syllabus:lower} first." action_url=courses_url action_label="Go to Courses" %}
+  {% endif %}
+  {% endfor %}
+  {% elif attention %}
+  <div class="table-wrap">
+    <table class="table" data-matrix="attention">
+      <thead><tr><th scope="col">Topic</th><th scope="col" class="num">Periods</th><th scope="col">Main</th><th scope="col">Standby</th></tr></thead>
+      <tbody>
+        {% for item in attention %}{% include "capacity/_matrix_row.html" %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if editable %}<div class="form-actions"><button type="submit" form="matrix-form" class="btn">Save assignments</button></div>{% endif %}
+  {% elif has_rows %}
+  <div class="banner is-ok"><span>All clear: every topic has a main and a standby, and no one is over capacity. Select Show detail to see all {{ topic_count }} topics.</span></div>
+  {% else %}
+  {% url 'courses:index' as courses_url %}
+  {% include "partials/empty.html" with title="This course has no syllabus rows yet" text="Assignments list each syllabus topic. Add or import the {term:syllabus:lower} first." action_url=courses_url action_label="Go to Courses" %}
+  {% endif %}
+</div>
+{% endblock %}

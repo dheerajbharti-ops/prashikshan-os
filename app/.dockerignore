@@ -1,0 +1,8 @@
+# Build context filter for the app image.
+**/__pycache__
+**/*.pyc
+**/*.sqlite3
+staticfiles
+.git
+.env
+*.env

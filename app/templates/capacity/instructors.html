@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}{% term "tier.instructor" "plural" %}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}{% term "tier.instructor" "plural" %}{% endblock %}
+{% block subtitle %}<p class="muted">Qualified domains and weekly limits used by the load rules.</p>{% endblock %}
+{% block content %}
+{% if people %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th scope="col">Name</th><th scope="col">Qualified domains</th><th scope="col" class="num">Weekly maximum</th><th scope="col" class="num">Prep % · Admin</th>{% if can_edit %}<th scope="col"><span class="visually-hidden">Edit</span></th>{% endif %}</tr></thead>
+  <tbody>{% for p in people %}<tr>
+    <td>{{ p.user.name }}</td>
+    <td>{% if p.domains %}{{ p.domains }}{% else %}<span class="muted">None yet</span>{% endif %}</td>
+    <td class="num">{{ p.profile.max_periods }}</td>
+    <td class="num">{{ p.profile.prep_pct }}% · {{ p.profile.admin_periods }}</td>
+    {% if can_edit %}<td class="right"><a class="btn btn-sm btn-quiet" href="{% url 'capacity:instructor_edit' p.user.pk %}">Edit</a></td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+{% include "partials/empty.html" with title="No {term:tier.instructor:plural_lower} yet" text="People with the {term:tier.instructor:lower} role appear here once they are added or import their roster." %}
+{% endif %}
+{% endblock %}

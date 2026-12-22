@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Check {{ spec.label|lower }}{% endblock %}
+{% block heading %}{% if applied %}{{ spec.label }} imported{% elif job.status == "discarded" %}{{ spec.label }} import discarded{% else %}Check before you apply{% endif %}{% endblock %}
+{% block subtitle %}<p>{{ spec.label }} from {{ job.filename }}, {{ job.created_at|date:"j M Y, H:i" }}.</p>{% endblock %}
+{% block page_actions %}
+{% if errors %}<a class="btn btn-quiet" href="{% url 'ingest:job_errors' job.pk %}">Download rows with problems</a>{% endif %}
+<a class="btn btn-quiet" href="{% url 'ingest:kind' spec.key %}">Upload another file</a>
+{% endblock %}
+{% block content %}
+<div class="stats">
+  {% if all_or_nothing %}
+  <div class="stat"><span class="stat-label">{% if applied %}Linked{% else %}Will link{% endif %}</span><span class="stat-value">{{ counts.link|default:0 }}</span></div>
+  <div class="stat"><span class="stat-label">{% if applied %}Changed{% else %}Will change{% endif %}</span><span class="stat-value">{{ counts.change|default:0 }}</span></div>
+  <div class="stat"><span class="stat-label">{% if applied %}Cleared{% else %}Will clear{% endif %}</span><span class="stat-value">{{ counts.clear|default:0 }}</span></div>
+  <div class="stat"><span class="stat-label">Unchanged or blank</span><span class="stat-value">{{ counts.unchanged|default:0 }}</span></div>
+  {% else %}
+  <div class="stat"><span class="stat-label">{% if applied %}Added{% else %}New{% endif %}</span><span class="stat-value">{{ counts.new|default:0 }}</span></div>
+  <div class="stat"><span class="stat-label">Changed</span><span class="stat-value">{{ counts.changed|default:0 }}</span></div>
+  <div class="stat"><span class="stat-label">Already up to date</span><span class="stat-value">{{ counts.unchanged|default:0 }}</span></div>
+  {% endif %}
+  <div class="stat"><span class="stat-label">With problems</span><span class="stat-value">{{ errors }}</span></div>
+</div>
+
+{% for note in notes %}<div class="banner is-info">{{ note }}</div>{% endfor %}
+{% if example_rows %}<div class="banner is-info"><span>Row {{ example_rows|join:", " }} starts with “# example:”, the mark on the template's example row, so it was left out. Every other row is read.</span></div>{% endif %}
+
+{% if job.status == "preview" %}
+  {% if errors and all_or_nothing %}
+  <div class="banner is-warn">{{ errors }} row{{ errors|pluralize }} cannot be used yet, so nothing can be applied: this file is saved in full or not at all. Download the rows with problems, fix {{ errors|pluralize:"it,them" }} in your sheet and upload the whole sheet again.</div>
+  {% elif errors %}
+  <div class="banner is-warn">{{ errors }} row{{ errors|pluralize }} cannot be used yet. Applying will skip {{ errors|pluralize:"it,them" }} and import the rest. To fix {{ errors|pluralize:"it,them" }}, download the rows with problems, correct them and upload that file.</div>
+  {% endif %}
+  {% if unknown %}
+  <div class="banner is-warn" role="alert" data-tour="import-unknown"><span>{{ unknown|length }} column heading{{ unknown|length|pluralize }} in this file {{ unknown|length|pluralize:"was,were" }} not recognised, so nothing in {{ unknown|length|pluralize:"that column,those columns" }} would be imported.</span></div>
+  <ul class="list">
+    {% for u in unknown %}<li><div class="list-main"><span class="list-title"><code>{{ u.heading }}</code></span><span class="list-meta">{{ u.hint }}</span></div></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{% url 'ingest:job_apply' job.pk %}" class="row">{% csrf_token %}
+    {% if unknown and to_apply %}<label class="checkbox"><input type="checkbox" name="ignore_columns" value="1" required> <span>Ignore {{ unknown|length|pluralize:"this column,these columns" }} and import the rest</span></label>{% endif %}
+    {% if errors and all_or_nothing %}
+    <span class="muted">Fix the problems first.</span>
+    {% elif to_apply %}
+    <button type="submit" class="btn btn-primary" data-tour="import-apply">Apply {{ to_apply }} change{{ to_apply|pluralize }}</button>
+    {% else %}
+    <span class="muted">There is nothing to change: every usable row already matches what is saved.</span>
+    {% endif %}
+    <button type="submit" class="btn btn-quiet" formaction="{% url 'ingest:job_discard' job.pk %}">Discard</button>
+  </form>
+{% elif applied %}
+<div class="banner is-ok">Done. The changes are saved{% if errors %}; {{ errors }} row{{ errors|pluralize }} with problems {{ errors|pluralize:"was,were" }} skipped{% endif %}.</div>
+{% if slips_waiting %}<div class="banner is-info" data-tour="import-slips"><span>{% if slips_waiting.local %}{{ slips_waiting.local }} new {{ slips_waiting.local|pluralize:"person has,people have" }} a local account but no password yet.{% endif %}{% if slips_waiting.directory %} {{ slips_waiting.directory }} new {{ slips_waiting.directory|pluralize:"person signs,people sign" }} in with {{ slips_waiting.directory|pluralize:"their organisation account,their organisation accounts" }}.{% endif %}</span> <a class="btn btn-sm" href="{% url 'ops:slips' %}?job={{ job.pk }}">Make first sign-in slips</a></div>{% endif %}
+{% endif %}
+
+<div class="table-wrap" data-tour="import-preview">
+  <table class="table">
+    <thead><tr><th class="num">Row</th><th>Result</th><th>Record</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="num">{{ row.line }}</td>
+        <td>{% if row.action == "link" %}<span class="pill is-ok">Link</span>{% elif row.action == "change" %}<span class="pill is-info">Change</span>{% elif row.action == "clear" %}<span class="pill is-warn">Clear</span>{% elif row.action == "blank" %}<span class="pill is-muted">Blank, kept</span>{% elif row.status == "new" %}<span class="pill is-ok">New</span>{% elif row.status == "changed" %}<span class="pill is-info">Changed</span>{% elif row.status == "unchanged" %}<span class="pill is-muted">Up to date</span>{% else %}<span class="pill is-danger">Problem</span>{% endif %}</td>
+        <td>{{ row.key|default:"—" }}</td>
+        <td>
+          {% for p in row.problems %}<div class="error">{{ p }}</div>{% endfor %}
+          {% if row.detail %}<div data-signin>{{ row.detail }}</div>{% endif %}
+          {% for c in row.changes %}<div>{{ c.field }}: <span class="diff-old">{{ c.old }}</span> → <span class="diff-new">{{ c.new }}</span></div>{% endfor %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted">The file had no rows to import.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

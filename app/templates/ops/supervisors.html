@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{% term "flag.supervisor" "plural" %}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'ops:index' %}">← Admin</a>{% endblock %}
+{% block heading %}{% term "flag.supervisor" "plural" %}{% endblock %}
+{% block subtitle %}<p>The {% term "flag.supervisor" "plural_lower" %} see everything, give and move tasks, approve hand-overs, read the audit trail, take escalated stale tasks and name each {% term "batch" "lower" %}'s {% term "course_lead" "lower" %}. You choose who they are.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <section class="card stack" data-tour="supervisors-list">
+    <div class="row is-spread">
+      <h2>Now <span class="pill {% if full %}is-warn{% else %}is-info{% endif %}">{{ current|length }} of {{ limit }}</span></h2>
+    </div>
+    {% if current %}
+    <ul class="list">
+      {% for p in current %}
+      <li>
+        <div class="list-main">
+          <span class="list-title">{{ p.name }}{% if p.approves_plans %} <span class="pill is-ok">{% term "flag.plan_approver" %}</span>{% endif %}</span>
+          <span class="list-meta">{{ p.username }} · {% if p.by_directory %}given by a directory group{% elif p.supervisor_nominated_at %}named by {{ p.supervisor_nominated_by.name|default:"a Super Admin" }} on {{ p.supervisor_nominated_at|date:"j M Y" }}{% else %}set on the person's account{% endif %}</span>
+        </div>
+        <form method="post" action="{% url 'ops:supervisor_approves' p.pk %}">{% csrf_token %}
+          <input type="hidden" name="approves" value="{% if p.approves_plans %}0{% else %}1{% endif %}">
+          <button type="submit" class="btn btn-quiet btn-sm">{% if p.approves_plans %}No longer {% term "flag.plan_approver" "lower" %}{% else %}Make {% term "flag.plan_approver" "lower" %}{% endif %}</button>
+        </form>
+        {% if not p.by_directory %}
+        <form method="post" action="{% url 'ops:supervisor_remove' p.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-quiet btn-sm" data-confirm="Take the {% term 'flag.supervisor' 'lower' %} level from {{ p.name }}?">Remove</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Nobody yet.</p>
+    {% endif %}
+    <p class="hint">{% if restricted %}Only the {% term "flag.supervisor" "plural_lower" %} marked {% term "flag.plan_approver" %} approve changes to {% term "batch" "a" %}'s training plan.{% else %}Any {% term "flag.supervisor" "lower" %} may approve changes to {% term "batch" "a" %}'s training plan. Mark one or more to keep that to them.{% endif %}</p>
+  </section>
+
+  <section class="card stack" data-tour="supervisors-add">
+    <h2>Name {% term "flag.supervisor" "a" %}</h2>
+    {% if full %}
+    <p>There are already {{ limit }}, the most this server allows. Remove one first.</p>
+    {% elif candidates %}
+    <form method="post" action="{% url 'ops:supervisor_add' %}" class="row">{% csrf_token %}
+      <label class="visually-hidden" for="sup-user">{% term "tier.instructor" %}</label>
+      <select id="sup-user" name="user" required>
+        <option value="">Choose {% term "tier.instructor" "a" %}</option>
+        {% for c in candidates %}<option value="{{ c.pk }}">{{ c.name }} ({{ c.username }})</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Name</button>
+    </form>
+    {% else %}
+    <p class="muted">Every {% term "tier.instructor" "lower" %} already holds it, or there are none yet.</p>
+    {% endif %}
+    <p class="hint">Only {% term "tier.instructor" "plural_lower" %} can be named. People who get the level from a directory group count towards the limit; change those in the directory.</p>
+  </section>
+</div>
+{% endblock %}

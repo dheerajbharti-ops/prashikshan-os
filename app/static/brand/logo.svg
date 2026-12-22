@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 334 48" width="334" height="48" role="img" aria-label="Prashikshan OS">
+  <title>Prashikshan OS</title>
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="4" y1="44" x2="44" y2="4"><stop offset="0" stop-color="#6D5EF7"/><stop offset="1" stop-color="#22B8CF"/></linearGradient></defs>
+  <g><rect x="6" y="32" width="24" height="9" rx="4.5" fill="url(#g)" fill-opacity="0.45"/><rect x="12" y="19.5" width="24" height="9" rx="4.5" fill="url(#g)" fill-opacity="0.72"/><rect x="18" y="7" width="24" height="9" rx="4.5" fill="url(#g)"/></g>
+  <g transform="translate(62 35.5) scale(1.5)" fill="none" stroke="#1D1D1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path transform="translate(0 0)" d="M0 0 V-17 H5.2 A4.9 4.9 0 0 1 5.2 -7.2 H0"/>
+      <path transform="translate(14.4 0)" d="M0 0 V-12 M0 -7 A5 5 0 0 1 5 -12 H5.6"/>
+      <path transform="translate(24.3 0)" d="M11 -6 A5.5 6 0 1 0 11 -5.9 M11 -12 V0"/>
+      <path transform="translate(39.6 0)" d="M7.6 -9.6 C6.8 -11.2 5.4 -12 3.9 -12 C1.9 -12 0.4 -10.9 0.4 -9.1 C0.4 -5 7.8 -7.1 7.8 -3 C7.8 -1.1 6.1 0 4 0 C2.3 0 0.9 -0.8 0.1 -2.4"/>
+      <path transform="translate(51.8 0)" d="M0 0 V-18 M0 -7 A4.9 5 0 0 1 9.8 -7 V0"/>
+      <path transform="translate(65.9 0)" d="M0 0 V-12 M0 -16.6 V-16.5"/>
+      <path transform="translate(70.2 0)" d="M0 0 V-18 M8 -12 L0 -4.6 M3.3 -7.6 L8.6 0"/>
+      <path transform="translate(83.1 0)" d="M7.6 -9.6 C6.8 -11.2 5.4 -12 3.9 -12 C1.9 -12 0.4 -10.9 0.4 -9.1 C0.4 -5 7.8 -7.1 7.8 -3 C7.8 -1.1 6.1 0 4 0 C2.3 0 0.9 -0.8 0.1 -2.4"/>
+      <path transform="translate(95.3 0)" d="M0 0 V-18 M0 -7 A4.9 5 0 0 1 9.8 -7 V0"/>
+      <path transform="translate(109.4 0)" d="M11 -6 A5.5 6 0 1 0 11 -5.9 M11 -12 V0"/>
+      <path transform="translate(124.7 0)" d="M0 0 V-12 M0 -7 A4.9 5 0 0 1 9.8 -7 V0"/>
+      <path transform="translate(144.8 0)" d="M8.5 -17 A8.5 8.5 0 1 0 8.5 0 A8.5 8.5 0 1 0 8.5 -17 Z"/>
+      <path transform="translate(166.1 0)" d="M10.77 -13.6 C9.63 -15.87 7.65 -17 5.53 -17 C2.69 -17 0.57 -15.44 0.57 -12.89 C0.57 -7.08 11.05 -10.06 11.05 -4.25 C11.05 -1.56 8.64 0 5.67 0 C3.26 0 1.28 -1.13 0.14 -3.4"/>
+    </g>
+</svg>

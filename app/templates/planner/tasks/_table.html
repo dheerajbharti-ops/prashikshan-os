@@ -1,0 +1,17 @@
+{% load org_tags %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Task</th><th>Assignee</th><th>{% term "task.target_date" %}</th><th>Status</th><th>Last update</th></tr></thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td><a href="{% url 'tasks:detail' t.code %}"{% if forloop.first %} data-tour="task-first"{% endif %}><span class="muted small">{{ t.code }}</span><br><strong>{{ t.title }}</strong></a></td>
+        <td>{{ t.assignee.name }}</td>
+        <td class="nowrap">{{ t.target_date|date:"j M Y" }}</td>
+        <td><span class="pill {{ t.pill }}">{{ t.status_text }}</span></td>
+        <td class="small">{% if t.latest %}{{ t.latest.text|truncatechars:70 }}<br><span class="muted">{{ t.latest.created_at|timesince }} ago</span>{% else %}<span class="muted">No update yet</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

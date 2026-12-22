@@ -1,0 +1,9 @@
+# Invented test accounts for the stand-in directory. Not real people.
+# username	given	surname	uid	groups (comma separated)
+admin.one	Admin	One	20001	trn-admins
+instructor.one	Instructor	One	20011	trn-instructors
+instructor.two	Instructor	Two	20012	trn-instructors,trn-supervisors
+coordinator.one	Coordinator	One	20021	trn-instructors,trn-coordinators
+student.one	Student	One	20101	trn-batch-a
+student.two	Student	Two	20102	trn-batch-a
+super.admin	Super	Admin	20002	trn-super-admins

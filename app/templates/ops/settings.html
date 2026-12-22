@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ section_label }}{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:index' %}">← Admin</a>
+  <h1>Settings</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<nav class="tabs" aria-label="Settings sections" data-tour="settings-tabs">
+  {% for key, label in sections %}<a class="tab" href="{% url 'ops:settings_section' key %}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form method="post"{% if section == "branding" %} enctype="multipart/form-data"{% endif %} class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% if section == "terminology" %}
+  <p>Change a word here and it changes on every screen. Leave a box empty to keep the default. Where a word is also used for more than one, the second box takes its plural; leave it empty and an “s” is added for you.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Key</th><th scope="col">Default</th><th scope="col">Your label</th></tr></thead>
+    <tbody>
+      {% for row in form.rows %}
+      <tr><td><code>{{ row.key }}</code></td><td>{{ row.default }}</td>
+        <td><label class="visually-hidden" for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>{{ row.field }}{% for error in row.field.errors %}<p class="error">{{ error }}</p>{% endfor %}{% if row.plural %}<label class="visually-hidden" for="{{ row.plural.id_for_label }}">{{ row.plural.label }}</label>{{ row.plural }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% elif section == "branding" %}
+  {% include "ops/_settings_identity.html" %}
+  {% elif section == "appearance" %}
+  {% include "ops/_settings_appearance.html" %}
+  {% elif section == "layout" %}
+  {% include "ops/_settings_layout.html" %}
+  {% elif section == "calendar" %}
+  {% include "partials/field.html" with field=form.time_zone %}
+  {% include "partials/field.html" with field=form.period_minutes %}
+  <fieldset class="field">
+    <legend>Teaching periods on each weekday</legend>
+    <div class="grid-3">
+      {% for field in form.day_fields %}{% include "partials/field.html" with field=field %}{% endfor %}
+    </div>
+    <p class="hint">Use 0 for a day with no teaching.</p>
+  </fieldset>
+  {% include "partials/field.html" with field=form.closed_day_rules %}
+  {% else %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  {% endif %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save {{ section_label|lower }}</button>
+    {% if section == "appearance" %}<button type="submit" name="action" value="check" class="btn">Check colour</button>{% endif %}
+  </div>
+</form>
+
+{% if section == "appearance" or section == "layout" %}
+<form method="post" class="form-actions" data-confirm="Put {{ section_label|lower }} back to the product's own settings? What you chose here is replaced." data-confirm-yes="Restore product defaults">{% csrf_token %}
+  <button type="submit" name="action" value="restore" class="btn btn-quiet">Restore product defaults</button>
+</form>
+{% endif %}
+
+{% if section == "calendar" %}
+<section class="stack" id="holidays">
+  <h2>Holidays</h2>
+  {% if holidays %}
+  <ul class="list">
+    {% for h in holidays %}
+    <li><div class="list-main"><span class="list-title">{{ h.name }}</span><span class="list-meta">{{ h.date|date:"l j F Y" }}</span></div>
+      <form method="post" action="{% url 'ops:holiday_delete' h.pk %}" data-confirm="Remove {{ h.name }} from the holidays?">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">Remove</button></form></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">No holidays yet. Timetables skip the days you add here.</p>{% endif %}
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% for field in holiday_form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <div class="form-actions"><button type="submit" name="action" value="add_holiday" class="btn">Add holiday</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

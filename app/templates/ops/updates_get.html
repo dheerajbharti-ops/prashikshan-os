@@ -1,0 +1,15 @@
+<section class="card" id="get-updates" data-tour="updates-get">
+  {% if heading_level == 3 %}<h3>Get updates</h3>{% else %}<h2>Get updates</h2>{% endif %}
+  <ol class="guide-steps">
+    <li>On a computer with internet access, open the releases page{% if releases_url %}: <a href="{{ releases_url }}" rel="noopener noreferrer" class="nowrap">{{ releases_url }}</a>{% else %} (its address is not set on this server: ask the supplier){% endif %}.</li>
+    <li>Download one file for this server, <code>{{ bundle_name }}</code>, where &lt;version&gt; is newer than {{ version }}, and its <code>.sha256</code> file beside it.{% if edition == "full" %} It carries the client kit too.{% endif %}</li>
+    <li>Copy both to a USB drive, carry them here, and upload them on the Updates page.</li>
+  </ol>
+  {% if keys %}
+  <p>Genuine releases are signed. This server checks the signature with {% if keys|length == 1 %}this release key{% else %}these release keys{% endif %} (compare the thumbprint with the releases page):</p>
+  <ul class="list">{% for k in keys %}<li><div class="list-main"><span class="list-title nowrap">{{ k.thumbprint|default:"unreadable key" }}</span><span class="list-meta">{{ k.name }}</span></div></li>{% endfor %}</ul>
+  {% else %}
+  <p class="hint">No release key is installed on this server, so it cannot tell where a bundle comes from. {% if test_server %}This is a test server: each bundle is applied as a test package.{% else %}A release key is required before any update can be applied here.{% endif %}</p>
+  {% endif %}
+  <p class="hint">Windows IT can do this with <code>Get-PrashikshanUpdate.ps1</code>, published with the releases{% if edition == "full" %} and in the client kit's IT pack{% endif %}: give it this server's system report (Updates page, Download system report) and a drive; it downloads the newest bundle for this edition, checks its checksum and signature, and writes it there.</p>
+</section>

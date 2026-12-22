@@ -1,0 +1,13 @@
+Windows Registry Editor Version 5.00
+
+; Force-installs the vault browser extension in Microsoft Edge from this server.
+; Works only on PCs joined to your domain (or managed by a device-management tool).
+; Prefer Group Policy: Computer Configuration > Administrative Templates > Microsoft Edge >
+; Extensions > "Control which extensions are installed silently", with the same entry.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+"1"="@@EDGE_ID@@;@@EDGE_UPDATE_URL@@"
+
+; Vault address for the extension (managed storage; honoured by versions that support it).
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\3rdparty\extensions\@@EDGE_ID@@\policy\environment]
+"base"="@@VAULT_URL@@"

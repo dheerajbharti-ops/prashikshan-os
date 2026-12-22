@@ -1,0 +1,53 @@
+{% comment %}Settings, Appearance: the fields on one side, a live preview in light and dark on the
+other. The preview is re-coloured by static/js/appearance.js through class names, data
+attributes and the generated stylesheet; nothing here uses an inline style.{% endcomment %}{% load static %}
+<div class="appearance-layout" data-appearance-form data-tour="settings-appearance">
+  <div class="stack is-loose">
+    {% include "partials/field.html" with field=form.theme %}
+    <fieldset class="field{% if form.accent.errors or form.accent_custom.errors or form.accent_custom_dark.errors %} has-error{% endif %}">
+      <legend>{{ form.accent.label }}</legend>
+      <div class="accent-picker">
+        {% for widget in form.accent %}
+        <label class="accent-option" for="{{ widget.id_for_label }}">{{ widget.tag }}
+          {% if widget.data.value and widget.data.value != "custom" %}<span class="swatch" data-accent="{{ widget.data.value }}" aria-hidden="true"><span class="swatch-light"></span><span class="swatch-dark"></span></span>{% endif %}
+          <span>{{ widget.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      <p class="hint">{{ form.accent.help_text }} Each colour offered here was measured in every look, in light and dark.</p>
+      {% for error in form.accent.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <div class="stack is-tight" data-custom-fields>
+        {% include "partials/field.html" with field=form.accent_custom %}
+        {% include "partials/field.html" with field=form.accent_custom_dark %}
+      </div>
+    </fieldset>
+    {% if contrast %}
+    <div class="banner {% if contrast.report.ok %}is-ok{% else %}is-danger{% endif %}" role="status" data-contrast-result>
+      <span>{% if contrast.checked %}Measured just now{% else %}Measured for the colour in use{% endif %}: in light mode accent text {{ contrast.report.light.text }}:1 and button text {{ contrast.report.light.button }}:1; in dark mode{% if contrast.derived %} (with {{ contrast.dark }}, worked out for you){% endif %} accent text {{ contrast.report.dark.text }}:1 and button text {{ contrast.report.dark.button }}:1. Each needs at least 4.5:1{% if contrast.report.ok %}, so this colour can be used{% endif %}.</span>
+    </div>
+    {% endif %}
+    {% include "partials/field.html" with field=form.default_mode %}
+    {% include "partials/field.html" with field=form.density %}
+    <fieldset class="stack">
+      <legend>Sign-in page</legend>
+      {% include "partials/field.html" with field=form.landing_scene %}
+      {% include "partials/field.html" with field=form.landing_headline %}
+      {% include "partials/field.html" with field=form.landing_subline %}
+    </fieldset>
+  </div>
+  <aside class="appearance-previews" aria-label="Preview" data-appearance-preview>
+    {% for mode, mode_name in preview_modes %}
+    <div class="appearance-preview" data-theme="{{ site.theme }}" data-mode="{{ mode }}" data-density="{{ site.density }}"{% if site.accent != "custom" %} data-accent="{{ site.accent|default:'theme' }}"{% endif %}>
+      <p class="preview-label">{{ mode_name }}</p>
+      <p class="preview-title">What needs you now</p>
+      <p class="muted small">Plain text, quieter text and <a href="#main">a link</a>.</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary btn-sm" tabindex="-1">Save activity</button>
+        <button type="button" class="btn btn-sm" tabindex="-1">Cancel</button>
+      </div>
+      <div class="chips"><span class="chip" aria-pressed="true">Selected</span><span class="chip" aria-pressed="false">Not selected</span></div>
+    </div>
+    {% endfor %}
+    <p class="hint">The preview follows your choices before you save. Each person can still pick light or dark and spacing in My account.</p>
+  </aside>
+</div>
+<script src="{% static 'js/appearance.js' %}" defer></script>

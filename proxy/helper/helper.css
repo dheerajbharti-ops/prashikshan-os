@@ -1,0 +1,16 @@
+/* "Trust this server" helper page (port 80). No external files; no inline styles. */
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2430; background: #f5f6f8; }
+main { max-width: 46rem; margin: 2rem auto; padding: 1.5rem 2rem; background: #fff; border: 1px solid #d9dde3; border-radius: 8px; }
+h1 { font-size: 1.4rem; margin-top: 0; }
+h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+code { font: 0.95em/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.status { padding: 0.6rem 0.8rem; border-radius: 6px; background: #eef1f5; }
+.status.is-ok { background: #e3f4e8; color: #14532d; }
+.status.is-warn { background: #fff4d6; color: #5c3d00; }
+.warn { padding: 0.6rem 0.8rem; border-left: 4px solid #c27c00; background: #fff8e6; }
+.prints dt { font-weight: 600; margin-top: 0.5rem; }
+.prints dd { margin: 0.1rem 0 0; }
+.button { display: inline-block; padding: 0.55rem 1rem; border: 1px solid #1f4f8a; border-radius: 6px; color: #1f4f8a; text-decoration: none; font-weight: 600; }
+.button.primary { background: #1f4f8a; color: #fff; }
+.button:focus-visible { outline: 3px solid #f0a400; outline-offset: 2px; }
+li { margin-bottom: 0.4rem; }

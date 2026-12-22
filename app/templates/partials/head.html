@@ -1,0 +1,8 @@
+{% load static %}<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if site.logo_url %}<link rel="icon" href="{{ site.logo_url }}">{% else %}<link rel="icon" href="{% static 'brand/favicon.svg' %}" type="image/svg+xml">{% endif %}
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/attribution.css' %}">
+<link rel="stylesheet" href="{% url 'appearance_css' %}?v={{ site.appearance_version }}">
+<script src="{% static 'js/ui.js' %}"></script>

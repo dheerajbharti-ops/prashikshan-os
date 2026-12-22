@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Frameworks{% endblock %}
+{% block heading %}Frameworks{% endblock %}
+{% block subtitle %}<p>Which courses cover each item of the skills frameworks you follow. Counts are topics in each course's current version.</p>{% endblock %}
+{% block page_actions %}<button type="button" class="btn btn-quiet" data-print>Print</button>{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+<form method="get" class="row no-print">
+  <div class="field"><label for="fw-course">Show the items one course covers</label>
+    <select id="fw-course" name="course"><option value="">All courses side by side</option>{% for c in courses %}<option value="{{ c.code }}"{% if c == course %} selected{% endif %}>{{ c.code }} · {{ c.title }}</option>{% endfor %}</select></div>
+  <button type="submit" class="btn btn-quiet">Show</button>
+</form>
+{% if course %}
+<section class="stack">
+  <h2>{{ course.code }} · {{ course.title }}</h2>
+  {% if mapping %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Item</th><th>Framework</th><th>Topics that cover it</th></tr></thead>
+      <tbody>
+      {% for m in mapping %}
+        <tr><th scope="row">{{ m.item.code }} {{ m.item.title }}</th><td>{{ m.item.framework.name }}</td>
+          <td>{% for r in m.rows %}<div>Week {{ r.week.number }}, day {{ r.day }}: {{ r.topic }}</div>{% endfor %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="muted">No topic of this course is linked to a framework item yet.</p>{% endif %}
+</section>
+{% else %}
+  {% for fw in crosswalk %}
+  <section class="stack">
+    <h2>{{ fw.framework.name }}</h2>
+    <div class="table-wrap">
+      <table class="matrix">
+        <thead><tr><th scope="col">Item</th>{% for c in fw.courses %}<th scope="col"><abbr title="{{ c.title }}">{{ c.code }}</abbr></th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in fw.items %}
+          <tr><th scope="row">{{ row.item.code }} {{ row.item.title }}</th>
+            {% for n in row.cells %}{% if n %}<td class="is-ok">Yes ({{ n }})</td>{% else %}<td class="is-muted">No</td>{% endif %}{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% empty %}
+  {% include "partials/empty.html" with title="No frameworks yet" text="Frameworks list the skills an organisation wants to cover. They are loaded from the data pack, and each topic can be linked to their items." %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

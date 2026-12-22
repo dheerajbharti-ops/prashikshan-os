@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Users{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div><a class="back-link" href="{% url 'ops:index' %}">← Admin</a><h1>Users</h1><p class="muted">Everyone who can sign in, their role and their password.</p></div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'ops:user_new' %}" data-tour="user-new">Add person</a>
+    <a class="btn btn-quiet" href="{% url 'ingest:index' %}" data-tour="user-import">Import people</a>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+{% if requests %}
+<section class="card stack" data-tour="password-requests">
+  <h2>Asked for a new password <span class="pill is-warn">{{ requests|length }} waiting</span></h2>
+  <ul class="list">
+    {% for r in requests %}
+    <li>
+      <div class="list-main"><span class="list-title">{{ r.user.name }}</span><span class="list-meta">{{ r.user.username }} · asked {% if r.fresh %}just now{% else %}{{ r.created_at|timesince }} ago{% endif %}. Check it is really them before you hand over a password.</span></div>
+      <form method="post" action="{% url 'ops:user_reset_password' r.user.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm">Give new password</button></form>
+      <form method="post" action="{% url 'ops:password_request_dismiss' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">Dismiss</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if waiting %}
+<div class="banner is-info" data-tour="slips-waiting"><span>{{ waiting }} {{ waiting|pluralize:"person has,people have" }} an account but no password yet, so {{ waiting|pluralize:"they,they" }} cannot sign in.</span> <a class="btn btn-sm" href="{% url 'ops:slips' %}">Make first sign-in slips</a></div>
+{% endif %}
+<form method="get" class="row" role="search">
+  <label class="visually-hidden" for="user-q">Search users</label>
+  <input class="input" type="search" id="user-q" name="q" value="{{ q }}" placeholder="Search name or user name">
+  <button type="submit" class="btn btn-quiet">Search</button>
+  {% if q %}<a class="btn btn-quiet" href="{% url 'ops:users' %}">Clear</a>{% endif %}
+</form>
+{% if page_obj.object_list %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th scope="col">Name</th><th scope="col">User name</th><th scope="col">Role</th>{% feature "sso" %}<th scope="col">Signs in with</th>{% endfeature %}<th scope="col">Status</th></tr></thead>
+  <tbody>
+    {% for p in page_obj %}
+    <tr>
+      <td><a href="{% url 'ops:user' p.pk %}"><strong>{{ p.name }}</strong></a></td>
+      <td>{{ p.username }}</td>
+      <td>{% role_marker p %}</td>
+      {% feature "sso" %}<td>{% if p.source == "sso" %}Directory{% else %}Password kept here{% endif %}</td>{% endfeature %}
+      <td>{% if not p.is_active %}<span class="pill is-muted">Deactivated</span>{% elif p.is_locked %}<span class="pill is-warn">Locked</span>{% elif p.needs_password %}<span class="pill is-info">No password yet</span>{% elif p.must_change_password and p.source == "local" %}<span class="pill is-info">Slip not used yet</span>{% else %}<span class="pill is-ok">Active</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+<nav class="row" aria-label="Pages">
+  {% if page_obj.has_previous %}<a class="btn btn-quiet btn-sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Previous</a>{% endif %}
+  {% if page_obj.has_other_pages %}<span class="muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-quiet btn-sm" href="?page={{ page_obj.next_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Next</a>{% endif %}
+</nav>
+{% elif q %}
+{% include "partials/empty.html" with title="Nobody matches" text="No user has that name or user name. Clear the search to see everyone." %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Data pack{% endblock %}
+{% block heading %}Data pack{% endblock %}
+{% block subtitle %}<p>One file with your organisation's setup: calendar, {% term "department" "plural_lower" %}, categories, checklists, domains, courses, pathway{% feature "sso" %}, help and group mappings{% else %} and help{% endfeature %}.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{% url 'ingest:index' %}">All imports</a>{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="card stack">
+    <h2>Load a data pack</h2>
+    <form method="post" enctype="multipart/form-data" class="form" data-tour="import-upload" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "ingest/_upload_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Check the pack</button>
+        <span class="muted small">Nothing is saved until you apply.</span>
+      </div>
+    </form>
+  </section>
+  <section class="card stack">
+    <h2>Save a copy of this setup</h2>
+    <p>Download everything above as one data pack. Use it as a backup of your setup or to set up another installation the same way.</p>
+    <p><a class="btn" href="{% url 'ingest:pack_export' %}" download>Download data pack</a></p>
+    <p class="hint">People, {% term "batch" "plural_lower" %}, activities and tasks are not part of a data pack.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Backup{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div><a class="back-link" href="{% url 'ops:index' %}">← Admin</a><h1>Backup</h1><p class="muted">A backup holds the database and uploaded files. Keep copies somewhere other than this server.</p></div>
+  <div class="page-actions"><form method="post">{% csrf_token %}<button type="submit" class="btn btn-primary" data-tour="backup-now">Back up now</button></form></div>
+</div>
+{% endblock %}
+{% block content %}
+<details class="card">
+  <summary>What a backup holds</summary>
+  <div class="stack is-tight">
+    <p><strong>Included:</strong> every record in this system (people and roles, settings, courses, plans, tasks, leave, help text and the audit history) and the uploaded logo. On this server the database is saved as {{ mode_note }}.</p>
+    <p><strong>Not included:</strong> sign-in sessions{% if features.sso or features.chat or features.vault %}, and anything kept by the directory, chat or the password vault. Those are separate systems with their own backups{% endif %}.</p>
+    {% if mode == "json" %}<p>A portable copy goes back only onto the same version of the system that made it. Back up before an upgrade, and restore before upgrading if you need to go back.</p>{% endif %}
+  </div>
+</details>
+{% if page_obj.object_list %}
+<div class="table-wrap" data-tour="backup-list"><table class="table">
+  <thead><tr><th scope="col">Made</th><th scope="col">Kind</th><th scope="col" class="num">Size</th><th scope="col">By</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+    {% for b in page_obj %}
+    <tr>
+      <td class="nowrap">{{ b.created_at|date:"j M Y, H:i" }}<div class="small muted">{{ b.path }}</div></td>
+      <td>{{ b.get_kind_display }}</td>
+      <td class="num">{% if b.size %}{{ b.size|filesizeformat }}{% else %}<span class="muted">Not recorded</span>{% endif %}</td>
+      {% if b.on_server %}
+      <td><span class="muted">Server backup script</span></td>
+      <td class="right"><span class="small muted">Kept on the server</span></td>
+      {% else %}
+      <td>{% if b.created_by %}{{ b.created_by.name }}{% else %}<span class="muted">{% if b.kind == "scheduled" %}Daily job{% else %}Not recorded{% endif %}</span>{% endif %}</td>
+      <td class="right nowrap"><a class="btn btn-quiet btn-sm" href="{% url 'ops:backup_download' b.pk %}">Download</a> <a class="btn btn-quiet btn-sm" href="{% url 'ops:backup_restore' b.pk %}">Restore</a></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+<p class="hint">{% time_zone_note %} Each backup has a SHA-256 check file beside it in the backups folder. Restore checks it before changing anything.</p>
+{% if has_server %}<p class="hint">“Made on the server” is a full copy made on the machine itself by its backup script. It is kept outside this app, so it cannot be downloaded or restored from this page: use the server's restore script.</p>{% endif %}
+{% else %}
+<div class="empty" data-tour="backup-list"><h2>No backups yet</h2><p>A backup lets you put everything back after a mistake or a failed disk. Select Back up now to make the first one.</p></div>
+{% endif %}
+{% endblock %}

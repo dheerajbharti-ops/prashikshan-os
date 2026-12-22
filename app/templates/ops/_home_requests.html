@@ -1,0 +1,7 @@
+<section class="card stack" data-tour="home-password-requests">
+  <div class="row is-spread">
+    <h2>{{ waiting }} {{ waiting|pluralize:"person has,people have" }} asked for a new password</h2>
+    <a class="btn btn-primary" href="{% url 'ops:users' %}">Open Users</a>
+  </div>
+  <p class="muted">Check with each person that the request is theirs, then give them a new temporary password.</p>
+</section>

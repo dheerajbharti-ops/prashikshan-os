@@ -1,0 +1,7 @@
+<div class="toast-region" aria-live="polite">
+  {% for message in messages %}
+  <div class="toast {% if message.level_tag == 'success' %}is-ok{% elif message.level_tag == 'warning' %}is-warn{% elif message.level_tag == 'error' %}is-danger{% else %}is-info{% endif %}" role="status">
+    <span class="toast-text">{{ message }}</span>
+  </div>
+  {% endfor %}
+</div>

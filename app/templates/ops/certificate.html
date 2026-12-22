@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Certificate{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'ops:index' %}">← Admin</a>{% endblock %}
+{% block heading %}Certificate{% endblock %}
+{% block subtitle %}<p>The certificate that browsers see when they open {{ site.product_name }}. Choose one of three ways; the server applies it and reports back here.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <section class="card stack" data-tour="certificate-status" aria-live="polite">
+    <h2>In use now</h2>
+    <dl class="kv">
+      <dt>Choice</dt><dd>{{ mode_name }}{% if not known %} <span class="muted">(the server has not reported yet)</span>{% endif %}</dd>
+      <dt>Names served</dt><dd>{% for h in hosts %}<code>{{ h }}</code>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Not known</span>{% endfor %}</dd>
+      {% if in_use and mode == "organisation" %}
+      <dt>Issued to</dt><dd>{{ in_use.subject }}{% if in_use.names %} <span class="muted">({{ in_use.names|join:", " }})</span>{% endif %}</dd>
+      <dt>Issued by</dt><dd>{{ in_use.issuer }}</dd>
+      {% endif %}
+      {% if mode != "http" %}<dt>Expiry</dt><dd><span class="pill {% if expiry_state == 'ok' %}is-ok{% elif expiry_state == 'warn' %}is-warn{% elif expiry_state == 'problem' %}is-danger{% else %}is-muted{% endif %}">{{ expiry_words }}</span>{% if mode == "builtin" %} <span class="muted">(the root; server certificates renew by themselves)</span>{% endif %}</dd>{% endif %}
+    </dl>
+    {% if mode == "http" %}<div class="banner is-warn" role="status"><strong>No certificate.</strong> Pages and sign-ins travel unencrypted on the network. Use this only on a private network where nobody can intercept traffic.</div>{% endif %}
+
+    {% if pending %}
+    <div class="banner is-warn" role="status">
+      <strong>A change is waiting for the server{% if pending.mode %} ({{ pending.mode }}){% endif %}.</strong>
+      It is usually applied within a minute: reload this page.
+      {% if pending_stale %}It has been waiting for more than ten minutes: ask whoever looks after the server to run <code>sudo scripts/apply-certificate.sh --from-app</code> in the folder where the system is installed.{% endif %}
+    </div>
+    <form method="post" action="{% url 'ops:certificate_cancel' %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">Withdraw the waiting change</button></form>
+    {% elif last %}
+    <div class="banner {% if last.result == 'ok' %}is-ok{% elif last.seen %}is-info{% else %}is-danger{% endif %}" role="status" data-cert-last>
+      <strong>Last change{% if last.result == 'ok' %} applied{% elif last.result == 'refused' %} refused by the server{% else %} failed{% endif %}:</strong> {{ last.message }}
+      <span class="muted">({{ last.when }} UTC, {{ last.asked }})</span>
+      {% if last.result != 'ok' %}The certificate in use did not change.{% if last.from_cli %} This came from the server's command line, not from this page.{% endif %}
+      {% if last.seen %}<span class="muted">Marked as seen by {{ last.seen.actor.name|default:"someone" }} on {{ last.seen.created_at|date:"j M Y H:i" }}.</span>{% endif %}{% endif %}
+    </div>
+    {% if last.result != 'ok' and not last.seen %}
+    <form method="post" action="{% url 'ops:certificate_seen' %}">{% csrf_token %}<input type="hidden" name="key" value="{{ last.id }} {{ last.time }}"><button type="submit" class="btn btn-quiet btn-sm">Mark as seen</button> <span class="hint">Health stops listing it; nothing on the server changes.</span></form>
+    {% endif %}
+    {% endif %}
+    {% if last_checks %}
+    <ul class="list">{% for c in last_checks %}<li><div class="list-main"><span class="list-title">{{ c.0 }}</span><span class="list-meta">{{ c.2 }}</span></div><span class="pill {% if c.1 == 'ok' %}is-ok{% else %}is-warn{% endif %}">{% if c.1 == 'ok' %}Passed{% else %}Note{% endif %}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+
+  <section class="card stack" id="builtin" data-tour="certificate-builtin">
+    <h2>Use the built-in certificate {% if mode == "builtin" %}<span class="pill is-ok">In use</span>{% endif %}</h2>
+    <p>The server makes its own certificates. Each PC must trust the server's root certificate once; after that browsers show no warning. The root lasts 10 years and is kept across reinstalls, updates and restores, so this is done once.</p>
+    {% if root %}
+    <dl class="kv">
+      <dt>Thumbprint (SHA-1)</dt><dd><code>{{ root.sha1_grouped }}</code> <span class="muted">(Windows shows it in lower case without spaces)</span></dd>
+      <dt>SHA-256</dt><dd><code>{{ root.sha256_grouped }}</code></dd>
+      <dt>Valid until</dt><dd>{{ root.not_after|date:"Y-m-d" }}</dd>
+    </dl>
+    <p class="row">
+      <a class="btn" href="{% url 'ops:certificate_root' %}">Download root certificate</a>
+      <a class="btn btn-quiet" href="{% url 'ops:certificate_trust' %}">“Trust this server” guide</a>
+      <a class="btn btn-quiet" href="{% url 'ops:certificate_it_note' %}">Group Policy note for IT</a>
+    </p>
+    {% else %}
+    <p class="muted">The server has not published its root certificate yet.</p>
+    {% endif %}
+    <p><strong>Does this PC trust the server?</strong> If the address bar shows a padlock and no warning, yes. To check any PC{% if app_host %}, open <code>http://{{ app_host }}/</code> on it{% endif %}: that page says whether its browser trusts the server, and offers the root certificate with the steps to install it.</p>
+    {% if mode != "builtin" and not pending %}
+    <form method="post" action="{% url 'ops:certificate_builtin' %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Use the built-in certificate</button></form>
+    {% endif %}
+  </section>
+
+  <section class="card stack" id="organisation" data-tour="certificate-organisation">
+    <h2>Use our organisation's certificate <span class="muted">(recommended for offices)</span> {% if mode == "organisation" %}<span class="pill is-ok">In use</span>{% endif %}</h2>
+    <p>If your organisation has its own certificate authority (for example on its Windows domain), its PCs already trust it: nothing needs installing on them. Ask IT for a certificate whose names cover {% for h in hosts %}<code>{{ h }}</code>{% if not forloop.last %}, {% endif %}{% endfor %} {% if base_domain %}(or a wildcard such as <code>*.{{ base_domain }}</code>){% endif %}.</p>
+    {% if not pending %}
+    <form method="post" action="{% url 'ops:certificate_organisation' %}" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
+      <fieldset class="stack">
+        <legend>Certificate and key (PEM)</legend>
+        <div class="field">
+          <label for="id_certificate">Certificate <span class="optional">(.crt, .pem or .cer; with its chain if you have it)</span></label>
+          <input type="file" name="certificate" id="id_certificate" accept=".crt,.pem,.cer">
+        </div>
+        <div class="field">
+          <label for="id_key">Private key <span class="optional">(.key or .pem)</span></label>
+          <input type="file" name="key" id="id_key" accept=".key,.pem">
+        </div>
+      </fieldset>
+      <p class="hint">Or one file that holds both:</p>
+      <div class="field">
+        <label for="id_pfx">.pfx or .p12 file</label>
+        <input type="file" name="pfx" id="id_pfx" accept=".pfx,.p12">
+      </div>
+      <div class="field">
+        <label for="id_password">Password <span class="optional">(of the .pfx file, or of a protected key)</span></label>
+        <input type="password" name="password" id="id_password" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="id_ca">CA certificate <span class="optional">({% if edition == "full" %}needed in this edition unless the chain already ends with it{% else %}optional{% endif %})</span></label>
+        <input type="file" name="ca" id="id_ca" accept=".crt,.pem,.cer" aria-describedby="id_ca_hint">
+        <p class="hint" id="id_ca_hint">Your organisation's root certificate authority.{% if edition == "full" %} The password vault checks the sign-on server's certificate with it.{% endif %} Each file at most {{ max_kb }} KB.</p>
+      </div>
+      <p class="hint">The key goes to the server only: it is never shown, logged or kept in the app's database. The app checks that the key matches, the names cover every address, and the dates; the server checks again before it switches.</p>
+      <button type="submit" class="btn btn-primary">Check and use this certificate</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card stack" id="plain-http" data-tour="certificate-http">
+    <h2>No certificate (plain HTTP) {% if mode == "http" %}<span class="pill is-warn">In use</span>{% endif %}</h2>
+    {% if plain_http_offered %}
+    <div class="banner is-danger" role="note"><strong>Only for a private network where nobody can intercept traffic.</strong> Without a certificate, everything people type, including passwords, crosses the network unencrypted, and browsers mark every page “Not secure”. Sign-in cookies can then not be marked Secure. Browsers that already opened this site over HTTPS keep insisting on HTTPS for up to a year, so on those PCs the site does not open until you go back to a certificate.</div>
+    {% if mode != "http" and not pending %}
+    <form method="post" action="{% url 'ops:certificate_plain_http' %}" class="form">{% csrf_token %}
+      <label class="checkbox"><input type="checkbox" name="confirm" value="1" required> <span>I confirm this server is on a private network where nobody can intercept traffic, and I accept that sign-ins travel unencrypted.</span></label>
+      <button type="submit" class="btn btn-danger">Turn off HTTPS</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <p>Not offered in the full edition, because the password vault and single sign-on need HTTPS.</p>
+    {% endif %}
+  </section>
+
+  {% if events %}
+  <section class="card stack">
+    <h2>Recent certificate changes</h2>
+    <ul class="list">{% for e in events %}<li><div class="list-main"><span class="list-title">{{ e.summary }}</span><span class="list-meta">{{ e.created_at|date:"Y-m-d H:i" }}{% if e.actor %} · {{ e.actor }}{% endif %}</span></div></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

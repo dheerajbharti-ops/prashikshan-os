@@ -1,0 +1,34 @@
+{% extends "bare.html" %}
+{% block title %}Planner {{ start|date:"j M" }} to {{ end|date:"j M Y" }}{% endblock %}
+{% block body %}
+<main class="page" id="main">
+  {% include "partials/print_head.html" with on_screen=True %}
+  <div class="page-head">
+    <div><h1>Planner</h1><p>{{ start|date:"D j M Y" }} to {{ end|date:"D j M Y" }}</p></div>
+    <div class="page-actions"><a class="btn btn-quiet" href="{% url 'planner:index' %}">Back</a><button type="button" class="btn btn-primary" data-print>Print</button></div>
+  </div>
+  <form method="get" class="row no-print">
+    <label for="from">From</label><input class="input" type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}">
+    <label for="to">To</label><input class="input" type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}">
+    <button type="submit" class="btn btn-quiet">Show</button>
+  </form>
+  {% if activities %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>Venue</th><th>Resource person</th></tr></thead>
+      <tbody>
+        {% for a in activities %}
+        <tr>
+          <td class="nowrap">{{ a.start_date|date:"D j M" }}{% if a.end_date != a.start_date %} – {{ a.end_date|date:"j M" }}{% endif %}</td>
+          <td class="nowrap">{% if a.start_time %}{{ a.start_time|time:"H:i" }}{% if a.end_time %}–{{ a.end_time|time:"H:i" }}{% endif %}{% else %}All day{% endif %}</td>
+          <td><strong>{{ a.title }}</strong><br><span class="muted small">{{ a.category.label }}</span></td>
+          <td>{{ a.venue }}</td>
+          <td>{{ a.resource_person }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="muted">No activities in these dates.</p>{% endif %}
+</main>
+{% endblock %}

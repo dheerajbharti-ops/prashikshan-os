@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'guide:index' %}">← Help</a>
+    <h1>{{ title }}</h1>
+  </div>
+  <div class="page-actions"><button type="button" class="btn btn-quiet" data-print>Print</button></div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% for topic in topics %}
+  <article class="card stack">
+    {% if many or topic.for_others %}<p class="muted small">Written for {{ topic.plural }}{% if topic.title != title %} · {{ topic.title }}{% endif %}{% if topic.for_others %}. You are reading it as {{ role_label }}: the page it describes is open to you too.{% endif %}</p>{% endif %}
+    {% for block in topic.shown %}
+      {% if block.type == "heading" %}<h2>{{ block.text }}</h2>
+      {% elif block.type == "paragraph" %}<p>{{ block.text|linebreaksbr }}</p>
+      {% elif block.type == "note" %}<div class="banner is-info"><span>{{ block.text|linebreaksbr }}</span></div>
+      {% elif block.type == "steps" %}<ol>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ol>
+      {% elif block.type == "list" %}<ul>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+    {% empty %}<p class="muted">This topic has no text yet.</p>
+    {% endfor %}
+    {% if user.is_super_admin %}<p class="small no-print"><a href="{% url 'guide:edit_topic' topic.pk %}">Edit this topic</a></p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

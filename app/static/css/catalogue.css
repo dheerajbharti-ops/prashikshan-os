@@ -1,0 +1,8 @@
+/* Topic catalogue (courses:catalogue). Loaded by that page only. */
+.catalogue-head { align-items: center; }
+.table.catalogue .catalogue-group { vertical-align: top; min-width: 10rem; }
+.table.catalogue tbody + tbody { border-top: 2px solid var(--rule); }
+.sub-topics > summary { cursor: pointer; }
+.sub-topics[open] > summary { margin-bottom: var(--sp-2); }
+.sub-topic-list { margin: 0 0 var(--sp-2) 1.25rem; padding: 0; }
+.sub-topic-list li { margin: 0.125rem 0; }

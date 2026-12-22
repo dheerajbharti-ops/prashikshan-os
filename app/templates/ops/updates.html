@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load org_tags updates_tags %}{% block title %}Updates{% endblock %}
+{% block extra_head %}{% if busy %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'ops:index' %}">← Admin</a>{% endblock %}
+{% block heading %}Updates{% endblock %}
+{% block subtitle %}<p>Upload a release, check it, and apply it with one click. This system never needs the internet to update.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{% url 'ops:updates_report' %}" data-tour="updates-report">Download system report</a>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <section class="card" data-tour="updates-installed">
+    <h2>Installed</h2>
+    <dl class="kv">
+      <dt>Version</dt><dd>{{ version }}</dd>
+      <dt>Build date</dt><dd>{% if build_date %}{{ build_date }}{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      <dt>Edition</dt><dd>{{ edition|capfirst }}</dd>
+      <dt>Server</dt><dd data-tour="updates-test-server">{% if test_server %}<span class="pill is-warn">Test server</span> Unsigned test packages are accepted (each one needs a tick and is recorded).{% else %}Production: only releases signed with a release key are applied.{% endif %}</dd>
+      {% if edition == "full" %}<dt>Client kit</dt><dd>{% if kit_version %}{{ kit_version }}{% elif kit.files %}Installed; the kit's version is not recorded in its manifest. Files present:
+        <ul class="small">{% for f in kit.files %}<li>{{ f.title }}: <code>{{ f.file }}</code>, {% if f.version %}version {{ f.version }}{% else %}no version recorded{% endif %}, SHA-256 <code title="{{ f.sha256 }}">{{ f.sha256|slice:":12" }}…</code></li>{% endfor %}</ul>{% elif kit.loose %}Files are in the kit folder, but its manifest is missing or not readable: no version or fingerprints recorded. Install the kit again from a client-kit bundle.{% else %}<span class="muted">No client kit installed</span>{% endif %}</dd>{% endif %}
+    </dl>
+    <p class="small muted">{{ attribution }}</p>
+  </section>
+
+  {% if busy %}
+  <section class="card stack is-tight" aria-live="polite" data-tour="updates-progress">
+    {% if progress and progress.running %}
+    <h2>{% if progress.action == "rollback" %}Rolling back{% else %}Applying {{ progress.bundle }}{% endif %}</h2>
+    <p><strong>Step {{ progress.step }} of {{ progress.steps }}:</strong> {{ progress.title }}</p>
+    <progress max="{{ progress.steps }}" value="{{ progress.step }}">{{ progress.percent }}%</progress>
+    <p class="hint">This page refreshes by itself. While the new version starts, the site shows a “being updated” page instead; it comes back here when it is done.</p>
+    {% if progress.lines %}<details class="card" open><summary>What the server is doing</summary><ul class="list">{% for line in progress.lines %}<li><span class="list-meta">{{ line }}</span></li>{% endfor %}</ul></details>{% endif %}
+    {% else %}
+    <h2>Waiting for the server</h2>
+    <p>The request was handed to the server{% if pending.since %} at {{ pending.since|date:"H:i" }}{% endif %}. It starts within a few seconds.</p>
+    {% if pending.stale %}<div class="banner is-warn" role="status">The server has not started it. On the server, check that the update unit runs (<code>systemctl status prashikshan-update.path</code>), or apply it there: <code>sudo scripts/update.sh --from-app</code>.</div>{% endif %}
+    <form method="post" action="{% url 'ops:updates_cancel' %}" class="row">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">Withdraw the request</button></form>
+    {% endif %}
+  </section>
+  {% elif progress and progress.state and progress.state != "running" %}
+  <section class="stack is-tight" data-tour="updates-last-run">
+    {% if progress.state == "applied" %}
+    <div class="banner is-ok" role="status"><strong>{% if progress.action == "kit" %}Client kit installed.{% else %}Update applied.{% endif %}</strong> {{ progress.title }}</div>
+    {% elif progress.state == "rolled back" %}
+    <div class="banner is-warn" role="status"><strong>Rolled back.</strong> {{ progress.title }}</div>
+    {% elif progress.state == "refused" %}
+    <div class="banner is-danger" role="alert"><strong>The server refused it.</strong> {{ progress.title }}</div>
+    {% else %}
+    <div class="banner is-danger" role="alert"><strong>The last run did not finish.</strong> {{ progress.title }}</div>
+    {% endif %}
+    {% if progress.lines %}<details class="card"><summary>What the server did{% if progress.updated %} ({{ progress.updated }} UTC){% endif %}</summary><ul class="list">{% for line in progress.lines %}<li><span class="list-meta">{{ line }}</span></li>{% endfor %}</ul></details>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if last and not busy %}
+  <section class="stack is-tight" aria-live="polite" data-tour="updates-result">
+    {% if last.ok %}
+    <div class="banner is-ok" role="status"><strong>Verified: ready to apply.</strong> {{ last.name }}</div>
+    {% else %}
+    <div class="banner is-danger" role="alert"><strong>Not ready to apply.</strong> {{ last.reason }}</div>
+    {% endif %}
+    {% if last.manifest %}
+    <div class="card stack is-tight">
+      <h2>{{ last.manifest.name|default:last.name }}</h2>
+      {% if last.summary %}<ul class="list">{% for line in last.summary %}<li><span class="list-title">{{ line }}</span></li>{% endfor %}</ul>{% endif %}
+      {% if last.sentence %}<p>{{ last.sentence }}</p>{% endif %}
+      <dl class="kv">
+        <dt>Date</dt><dd>{{ last.manifest.date }}</dd>
+        {% if last.manifest.from_version %}<dt>Needs</dt><dd>{{ last.manifest.from_version }} or later installed</dd>{% endif %}
+        <dt>Made by</dt><dd>{{ last.manifest.creator }}</dd>
+        <dt>SHA-256</dt><dd class="small">{{ last.sha256 }}</dd>
+        {% if last.manifest.notes %}<dt>Release notes</dt><dd class="list-text">{{ last.manifest.notes|linebreaksbr }}</dd>{% endif %}
+      </dl>
+      {% if last.ok %}
+      <form method="post" action="{% url 'ops:updates_apply' %}" class="form" data-tour="updates-apply">{% csrf_token %}
+        <input type="hidden" name="name" value="{{ last.name }}">
+        <input type="hidden" name="sha256" value="{{ last.sha256 }}">
+        <label class="checkbox"><input type="checkbox" name="confirm" value="1" required> <span>{% if last.manifest.kind == "client-kit" %}Install this client kit now.{% else %}Apply it now. I understand the site is unavailable while it is applied{% if last.manifest.minutes %} (about {{ last.manifest.minutes }} minutes){% endif %} and everyone is signed out.{% endif %}</span></label>
+        {% if last.unsigned %}<label class="checkbox"><input type="checkbox" name="test_package" value="1" required> <span>Apply it as a test package: its origin cannot be checked, and I know where it comes from.</span></label>{% endif %}
+        <div class="form-actions"><button type="submit" class="btn btn-primary" data-confirm="{% if last.manifest.kind == 'client-kit' %}Install {{ last.name }}?{% else %}Apply {{ last.name }} now? The site will be unavailable for a few minutes.{% endif %}">{% if last.manifest.kind == "client-kit" %}Install client kit{% else %}Apply update{% endif %}</button></div>
+        <p class="hint">The server checks the bundle again itself, {% if last.manifest.kind != "client-kit" %}shows a “being updated” page, makes a backup, applies it and checks health. If the check fails it puts the previous version and the backup back by itself.{% else %}then puts the new kit on the Downloads page; the previous kit is kept.{% endif %}</p>
+      </form>
+      <details><summary>Apply it from the server's command line instead</summary><p><code>{{ command }}</code></p></details>
+      {% endif %}
+    </div>
+    {% endif %}
+    <details class="card">
+      <summary>What was checked</summary>
+      <ul class="list">
+        {% for c in last.checks %}
+        <li><div class="list-main"><span class="list-title">{{ c.label }}</span><span class="list-meta">{{ c.detail }}</span></div>
+          {% if c.state == "ok" %}<span class="pill is-ok">Passed</span>{% elif c.state == "fail" %}<span class="pill is-danger">Failed</span>{% else %}<span class="pill is-muted">Note</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+  {% endif %}
+
+  {% if rollback and not busy %}
+  <section class="card stack is-tight" data-tour="updates-rollback">
+    <h2>Roll back</h2>
+    {% if rollback.kind == "release" %}
+    <p>The last update ({{ rollback.time }} UTC) went from {{ rollback.previous }} to {{ rollback.current }}. Rolling back puts {{ rollback.previous }} and the backup taken just before that update back. <strong>Anything entered since then is lost</strong>; the server backs up the current state first.</p>
+    {% else %}
+    <p>The last client kit ({{ rollback.current }}, {{ rollback.time }} UTC) can be replaced by the one before it{% if rollback.previous %} ({{ rollback.previous }}){% endif %}.</p>
+    {% endif %}
+    <form method="post" action="{% url 'ops:updates_rollback' %}" class="form">{% csrf_token %}
+      <input type="hidden" name="version" value="{{ rollback.previous }}">
+      <label class="checkbox"><input type="checkbox" name="confirm" value="1" required> <span>{% if rollback.kind == "release" %}Roll back to {{ rollback.previous }}; the site is unavailable for a few minutes.{% else %}Put the previous client kit back.{% endif %}</span></label>
+      <div class="form-actions"><button type="submit" class="btn btn-danger" data-confirm="Roll back now?">{% if rollback.kind == "release" %}Roll back to {{ rollback.previous }}{% else %}Roll back the client kit{% endif %}</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% get_updates_card %}
+
+  {% if not busy %}
+  <section class="card">
+    <h2>Upload a bundle</h2>
+    <form method="post" action="{% url 'ops:updates_upload' %}" enctype="multipart/form-data" class="form" data-tour="updates-upload" novalidate>{% csrf_token %}
+      <div class="field">
+        <label for="id_bundle">Update bundle</label>
+        <input type="file" name="bundle" id="id_bundle" accept=".update" required aria-describedby="id_bundle_hint">
+        <p class="hint" id="id_bundle_hint">For example {{ bundle_name }}{% if edition == "full" %}, or prashikshan-client-kit-&lt;version&gt;.update for the client kit alone{% endif %}. At most {{ max_bytes|filesizeformat }}. Large files take a few minutes; if the upload is refused, copy the file into the updates/inbox folder on the server.</p>
+      </div>
+      <div class="field">
+        <label for="id_checksum">Checksum file <span class="optional">(recommended)</span></label>
+        <input type="file" name="checksum" id="id_checksum" accept=".sha256" aria-describedby="id_checksum_hint">
+        <p class="hint" id="id_checksum_hint">The bundle's name followed by .sha256, from the same releases page: proves the copy is complete.</p>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn {% if last.ok %}btn-quiet{% else %}btn-primary{% endif %}">Upload and check</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="stack is-tight">
+    <h2>Waiting in the inbox</h2>
+    {% if inbox %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Bundle</th><th scope="col">Edition</th><th scope="col" class="num">Size</th><th scope="col">Added</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for p in inbox %}
+        <tr>
+          <td>{{ p.name }}{% if not p.has_checksum %}<div class="small muted">No checksum file beside it</div>{% endif %}</td>
+          <td>{% if p.kind == "client-kit" %}Client kit{% else %}{{ p.edition|capfirst }}{% endif %}</td>
+          <td class="num">{{ p.size|filesizeformat }}</td>
+          <td class="nowrap">{{ p.added|date:"j M Y, H:i" }}</td>
+          <td class="right nowrap">
+            {% if not busy %}
+            <form method="post" action="{% url 'ops:updates_check' %}" class="row">{% csrf_token %}<input type="hidden" name="name" value="{{ p.name }}"><button type="submit" class="btn btn-quiet btn-sm">Check</button></form>
+            <form method="post" action="{% url 'ops:updates_remove' %}" class="row">{% csrf_token %}<input type="hidden" name="name" value="{{ p.name }}"><button type="submit" class="btn btn-quiet btn-sm" data-confirm="Remove {{ p.name }} and its checksum from the inbox?">Remove</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">{% time_zone_note %}</p>
+    {% else %}
+    <div class="empty"><h2>No bundles waiting</h2><p>Upload an update bundle above, or copy one into the updates folder on the server, then check it here.</p></div>
+    {% endif %}
+  </section>
+
+  {% if archive %}
+  <section class="stack is-tight">
+    <h2>Kept bundles</h2>
+    <p class="muted">Bundles already applied (the newest three of each kind). Keep a copy of the installed release so it can be set up again.</p>
+    <ul class="list">
+      {% for p in archive %}
+      <li><div class="list-main"><span class="list-title">{{ p.name }}{% if p.installed %} <span class="pill is-ok">Installed</span>{% endif %}</span><span class="list-meta">{{ p.size|filesizeformat }}</span></div>
+        <a class="btn btn-quiet btn-sm" href="{% url 'ops:updates_download' p.name %}">Download</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="stack is-tight" data-tour="updates-history">
+    <h2>Update history</h2>
+    {% if history %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">When (UTC)</th><th scope="col">What</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Result</th><th scope="col">By</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr><td class="nowrap">{{ h.time }}</td><td>{% if h.action == "rollback" %}Roll back{% elif h.action == "kit" %}Client kit{% elif h.action == "check" %}Check{% else %}Update{% endif %}</td><td>{{ h.from_version }}</td><td>{{ h.to_version }}</td><td>{{ h.result|capfirst }}</td><td>{{ h.by|default:"server" }}</td><td>{{ h.note }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">Written by the server's update script. “By” is the Super Admin who confirmed it here; “server” means it was run on the server's command line.</p>
+    {% else %}
+    <p class="muted">No update has been applied on this server yet.</p>
+    {% endif %}
+    {% if events %}
+    <details class="card">
+      <summary>Checks, uploads and confirmations on this page</summary>
+      <ul class="list">
+        {% for e in events %}
+        <li><div class="list-main"><span class="list-title">{{ e.summary }}</span><span class="list-meta">{{ e.created_at|date:"j M Y, H:i" }}{% if e.actor %} · {{ e.actor.name }}{% endif %}</span></div></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

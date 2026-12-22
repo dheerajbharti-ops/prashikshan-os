@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/courses.css' %}"><link rel="stylesheet" href="{% static 'css/catalogue.css' %}">{% endblock %}
+{% block title %}{% term "catalogue" %}{% endblock %}
+{% block heading %}{% term "catalogue" %}{% endblock %}
+{% block subtitle %}<p>What is taught across all courses: each {% term "catalogue.group" "lower" %}, its topics, the hours planned and who teaches them.</p>{% endblock %}
+{% block page_actions %}
+{% if can_edit or can_import %}
+<details class="more-menu">
+  <summary class="btn btn-quiet">More</summary>
+  <div class="more-panel">
+    <ul class="more-list">
+      {% if can_edit %}
+      <li><a href="{% url 'courses:catalogue_topic_new' %}">Add a topic</a></li>
+      <li><a href="{% url 'courses:catalogue_group_new' %}">Add {% term "catalogue.group" "a" %}</a></li>
+      <li><form method="post" action="{% url 'courses:catalogue_link' %}">{% csrf_token %}<button type="submit" data-confirm="Link course topics that are not linked yet to the catalogue topic with the same title? Links already made stay as they are.">Link course topics by title</button></form></li>
+      {% endif %}
+      {% if can_import %}<li><a href="{% url 'ingest:kind' 'catalogue' %}">Import from a spreadsheet</a></li>{% endif %}
+    </ul>
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+{% if groups %}
+<div class="row is-spread catalogue-head">
+  <p>{{ groups|length }} {% if groups|length == 1 %}{% term "catalogue.group" "lower" %}{% else %}{% term "catalogue.group" "plural_lower" %}{% endif %} · {{ topics_count }} topic{{ topics_count|pluralize }} · {{ planned|floatformat:"-1" }} hours planned</p>
+  <div class="chips" role="group" aria-label="Show on this page" data-tour="catalogue-coverage">
+    <form method="get">
+      <button type="submit" class="chip" name="coverage" value="{% if show_coverage %}0{% else %}1{% endif %}" aria-pressed="{% if show_coverage %}true{% else %}false{% endif %}">Show coverage</button>
+    </form>
+  </div>
+</div>
+{% if rows.total %}<p class="small">{{ rows.linked }} of {{ rows.total }} course topic{{ rows.total|pluralize }} linked. To link many at once, download the <a href="{% url 'courses:catalogue_mapping' %}" download>mapping sheet</a> (or <a href="{% url 'courses:catalogue_mapping' %}?rows=all" download>all rows</a>, with the <a href="{% url 'courses:catalogue_topics' %}" download>topic list</a>), fill in its catalogue topic column and <a href="{% url 'ingest:kind' 'topic_links' %}">import it</a>.</p>{% endif %}
+{% if show_coverage %}<p class="small muted">Taught hours count each course's current version. Reference hours come from the study guide a topic was matched to, for comparison only.</p>{% endif %}
+
+<div class="table-wrap" data-tour="catalogue-table">
+  <table class="table catalogue">
+    <caption class="visually-hidden">{% term "catalogue" %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{% term "catalogue.group" %}</th>
+        <th scope="col">Topic</th>
+        <th scope="col" class="num">Planned h</th>
+        <th scope="col">Taught in</th>
+        <th scope="col">{% term "tier.instructor" %}</th>
+        {% if show_coverage %}
+        <th scope="col" class="num">Periods</th>
+        <th scope="col" class="num">Taught h</th>
+        <th scope="col">Against plan</th>
+        <th scope="col" class="num">Reference h</th>
+        {% endif %}
+        {% if can_edit or plan_ids %}<th scope="col"><span class="visually-hidden">Change</span></th>{% endif %}
+      </tr>
+    </thead>
+    {% for g in groups %}
+    <tbody>
+      {% if not g.topics %}
+      <tr>
+        <th scope="row">{{ g.group.name }}{% if can_edit %} <a class="small" href="{% url 'courses:catalogue_group_edit' g.group.pk %}">Edit</a>{% endif %}</th>
+        <td colspan="{% if show_coverage %}8{% else %}4{% endif %}" class="muted">No topics yet.{% if can_edit %} <a href="{% url 'courses:catalogue_topic_new' %}?group={{ g.group.pk }}">Add a topic</a>{% endif %}</td>
+        {% if can_edit or plan_ids %}<td></td>{% endif %}
+      </tr>
+      {% endif %}
+      {% for line in g.topics %}{% with t=line.topic %}
+      <tr>
+        {% if forloop.first %}<th scope="rowgroup" rowspan="{{ g.topics|length }}" class="catalogue-group">{{ g.group.name }}{% if can_edit %}<div><a class="small" href="{% url 'courses:catalogue_group_edit' g.group.pk %}">Edit</a></div>{% endif %}</th>{% endif %}
+        <td>
+          {% if t.sub_topics or t.notes or t.reference %}
+          <details class="sub-topics">
+            <summary>{{ t.title }}{% if t.sub_topics %} <span class="small muted">· {{ t.sub_topics|length }} {% if t.sub_topics|length == 1 %}{% term "catalogue.sub_topic" "lower" %}{% else %}{% term "catalogue.sub_topic" "plural_lower" %}{% endif %}</span>{% endif %}</summary>
+            {% if t.sub_topics %}<ol class="sub-topic-list">{% for s in t.sub_topics %}<li>{{ s }}</li>{% endfor %}</ol>{% endif %}
+            {% if t.notes %}<p class="small">{{ t.notes|linebreaksbr }}</p>{% endif %}
+            {% if t.reference %}<p class="small muted">Reference: {{ t.reference }}{% if t.reference_hours is not None %}, about {{ t.reference_hours|floatformat:"-1" }} h{% endif %}</p>{% endif %}
+          </details>
+          {% else %}{{ t.title }}{% endif %}
+        </td>
+        <td class="num">{% if t.planned_hours is not None %}{{ t.planned_hours|floatformat:"-1" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if line.courses %}{% for c in line.courses %}<a href="{% url 'courses:detail' c.code %}">{{ c.code }}</a>{% if show_coverage %} <span class="small muted">{{ c.periods }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if t.lead_instructor %}{{ t.lead_instructor }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        {% if show_coverage %}
+        <td class="num">{{ line.periods }}</td>
+        <td class="num">{{ line.hours|floatformat:"-1" }}</td>
+        <td class="nowrap">{% if line.gap is None %}<span class="muted">not planned</span>{% elif line.gap > 0 %}<span class="pill is-warn">{{ line.gap_abs|floatformat:"-1" }} h over</span>{% elif line.gap < 0 %}<span class="pill is-info">{{ line.gap_abs|floatformat:"-1" }} h short</span>{% else %}<span class="pill is-ok">On plan</span>{% endif %}</td>
+        <td class="num">{% if t.reference_hours is not None %}{{ t.reference_hours|floatformat:"-1" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        {% endif %}
+        {% if can_edit or plan_ids %}<td>{% if can_edit or t.pk in plan_ids %}<a class="btn btn-quiet btn-sm" href="{% url 'courses:catalogue_topic_edit' t.pk %}" aria-label="Change {{ t.title }}">Change</a>{% endif %}</td>{% endif %}
+      </tr>
+      {% endwith %}{% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+  {% if can_import %}
+    {% url 'ingest:kind' 'catalogue' as import_url %}
+    {% include "partials/empty.html" with title="No topics yet" text="The catalogue lists what is taught across all courses, grouped by subject, with the hours planned for each topic. Import it from a spreadsheet, or add the topics one by one." action_url=import_url action_label="Import the catalogue" %}
+  {% elif can_edit %}
+    {% url 'courses:catalogue_group_new' as group_url %}
+    {% include "partials/empty.html" with title="No topics yet" text="The catalogue lists what is taught across all courses, grouped by subject, with the hours planned for each topic." action_url=group_url action_label="Add the first group" %}
+  {% else %}
+    {% include "partials/empty.html" with title="No topics yet" text="The catalogue lists what is taught across all courses. It appears here once it is filled in." %}
+  {% endif %}
+{% endif %}
+{% endblock %}

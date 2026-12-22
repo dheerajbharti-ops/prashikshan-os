@@ -1,0 +1,15 @@
+<div class="card stack">
+  <div class="row is-spread">
+    <div><h2>My teaching this week</h2><p class="muted small">{{ slots|length }} topic{{ slots|length|pluralize }} · <span class="pill {{ load.css }}">{{ load.word }} · {{ load.load|floatformat:"-1" }} of {{ load.capacity }}</span></p></div>
+    <a class="btn btn-quiet btn-sm" href="{% url 'capacity:load_person' me %}">See my load</a>
+  </div>
+  {% if detail %}
+  <ul class="list">
+    {% for s in slots %}
+    <li>
+      <div class="list-main"><span class="list-title">{{ s.topic }}</span><span class="list-meta">{{ s.date|date:"D d M" }} · {{ s.batch_code }} · {{ s.periods }} periods · {% if s.main_id == me %}Main{% else %}Standby{% endif %}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>

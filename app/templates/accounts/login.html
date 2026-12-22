@@ -1,0 +1,38 @@
+{% extends "bare.html" %}
+{% load static org_tags %}
+{% block title %}Sign in{% endblock %}
+{% block extra_head %}{% if site.landing_scene %}<script type="module" src="{% static 'js/hero.js' %}"></script>{% endif %}{% endblock %}
+{% block body %}
+<main class="landing hero{% if not site.landing_scene %} is-still{% endif %}" id="main">
+  {% if site.landing_scene %}<canvas class="hero-canvas" data-hero="landing" aria-hidden="true"></canvas>{% endif %}
+  <div class="landing-top">
+    <span class="landing-brand"><img src="{% if site.logo_url %}{{ site.logo_url }}{% else %}{% static 'brand/mark.svg' %}{% endif %}" alt=""> {{ site.short_name }}{% if site.org_name or site.org_logo_url or site.org_logo_dark_url %}<span class="landing-sep" aria-hidden="true">·</span><span class="landing-org">{% include "partials/org_logo.html" with alt="" %}{% if site.org_name %}<span>{{ site.org_name }}{% if site.org_unit %}<span class="landing-unit">{{ site.org_unit }}</span>{% endif %}</span>{% endif %}</span>{% endif %}</span>
+  </div>
+  <div class="landing-panel" data-reveal-stagger>
+    <h1 class="landing-title" data-reveal>{{ site.headline }}</h1>
+    {% if site.subline %}<p class="landing-tagline" data-reveal>{{ site.subline }}</p>{% endif %}
+    {% if restored %}<div class="banner is-ok" role="status">The backup was restored. A safety copy of how things were just before is in the backup list. Sign in again to continue.</div>{% endif %}
+    {% if failed %}<div class="banner is-danger" role="alert">Sign-in did not complete. Try again, or ask your administrator to check your account.</div>{% endif %}
+    {% if show_form %}
+    <form method="post" action="{% url 'login_local' %}" class="landing-card" data-reveal novalidate>{% csrf_token %}
+      <h2 class="landing-card-title">Sign in</h2>
+      {% include "partials/form_errors.html" %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.password %}
+      <button type="submit" class="btn btn-primary btn-lg">Sign in</button>
+      <a class="landing-alt" href="{% url 'password_forgotten' %}">Forgotten your password?</a>
+      {% if sign_on %}<a class="landing-alt" href="{% url 'login' %}">Back to single sign-on</a>{% endif %}
+    </form>
+    {% else %}
+    <div class="landing-actions" data-reveal>
+      <a class="btn btn-primary btn-lg" href="{% url 'oidc_authentication_init' %}">Sign in with your organisation account</a>
+      <a class="landing-alt" href="{% url 'login_local' %}">Use a local account</a>
+    </div>
+    {% endif %}
+  </div>
+  {% include "partials/attribution.html" %}
+  <p class="landing-foot"><span>Planner</span><span>Tasks</span><span>Courses</span><span>Capacity</span><span>{% term "batch" "plural" %}</span></p>
+</main>
+{% endblock %}
+{% block attribution %}{% endblock %}

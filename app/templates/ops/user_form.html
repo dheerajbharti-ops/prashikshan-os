@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}Add person{% else %}{{ person.name }}{% endif %}{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:users' %}">← Users</a>
+  <h1>{% if creating %}Add person{% else %}{{ person.name }}{% endif %}</h1>
+  {% if not creating %}<p class="muted">{{ person.username }} · {{ role_text }}</p>{% endif %}
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+{% if creating %}
+<div class="banner is-info">{% feature "sso" %}This is for someone who is not in the directory. {% endfeature %}When you create the account you get a first sign-in slip with a temporary password to hand over. They must choose their own password the first time they sign in.</div>
+{% elif form.from_directory %}
+<div class="banner is-info">This person signs in through the directory. Their role comes from Group mapping and is refreshed when they sign in and re-checked while they are signed in, so it cannot be changed here.</div>
+{% endif %}
+{% if asked %}<div class="banner is-warn"><span>{{ person.name }} asked for a new password. Check it is really them, then select Reset password below.</span></div>{% endif %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{% if creating %}Create account{% else %}Save user{% endif %}</button>
+    <a class="btn btn-quiet" href="{% url 'ops:users' %}">Cancel</a>
+  </div>
+</form>
+{% if not creating and person.source == "local" %}
+<section class="card stack" data-tour="user-password">
+  <h2>Password</h2>
+  {% if person.is_locked %}
+  <p><span class="pill is-warn">Locked</span> Too many wrong passwords. It unlocks by itself after a few minutes, or you can unlock it now.</p>
+  {% elif not has_password %}
+  <p><span class="pill is-info">No password yet</span> {{ person.name }} cannot sign in until you give them a first sign-in slip.</p>
+  {% elif person.must_change_password %}
+  <p><span class="pill is-info">Slip not used yet</span> {{ person.name }} has a temporary password and has not signed in with it.</p>
+  {% else %}
+  <p class="muted">Nobody can see {{ person.name }}'s password. If they have forgotten it, give them a new temporary one.</p>
+  {% endif %}
+  <div class="row">
+    <form method="post" action="{% url 'ops:user_reset_password' person.pk %}"{% if has_password %} data-confirm="Give {{ person.name }} a new temporary password? Their current password stops working."{% endif %}>{% csrf_token %}
+      <button type="submit" class="btn btn-sm">{% if has_password %}Reset password{% else %}Make first sign-in slip{% endif %}</button>
+    </form>
+    {% if person.is_locked %}<form method="post" action="{% url 'ops:user_unlock' person.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm">Unlock now</button></form>{% endif %}
+  </div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Capacity{% endblock %}
+{% block heading %}Capacity{% endblock %}
+{% block subtitle %}<p class="muted">Who teaches what, and how full each week is.</p>{% endblock %}
+{% block page_actions %}
+<details class="more-menu" data-tour="capacity-more">
+  <summary class="btn btn-quiet">More</summary>
+  <div class="more-panel">
+    <ul class="more-list">
+      <li><a href="{% url 'capacity:dashboard' %}">Dashboard</a></li>
+      <li><a href="{% url 'capacity:development' %}">Development</a></li>
+      <li><a href="{% url 'capacity:assignments' %}">Assignments</a></li>
+      <li><a href="{% url 'capacity:load' %}">Load board</a></li>
+      <li><a href="{% url 'capacity:coverage' %}">Coverage</a></li>
+      <li><a href="{% url 'capacity:leave' %}">Leave and availability</a></li>
+      {% if everyone %}<li><a href="{% url 'capacity:instructors' %}">{% term "tier.instructor" "plural" %}</a></li>{% endif %}
+    </ul>
+  </div>
+</details>
+<a class="btn btn-primary" href="{% url 'capacity:leave_new' %}" data-tour="leave-new">Record leave</a>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <div class="row is-spread switch-row">
+    <p class="muted small">{% if detail %}Every number and every warning.{% else %}The main numbers and the worst warnings. The other pages are under More.{% endif %}</p>
+    {% include "partials/detail_switch.html" with on=detail tour="capacity-detail" %}
+  </div>
+  {% if stats %}
+  <div class="stats">
+    {% for s in stats %}
+    <div class="stat"><span class="stat-label">{{ s.label }}</span><span class="stat-value">{{ s.value }}</span><span class="stat-note">{{ s.note }}</span></div>
+    {% endfor %}
+  </div>
+  {% elif my_load and not detail %}
+  <p class="lead">My load this week: {{ my_load.load|floatformat:"-1" }} of {{ my_load.capacity }} periods · <span class="pill {{ my_load.css }}">{{ my_load.word }}</span>
+    <a href="{% url 'capacity:load_person' user.pk %}">What makes this up</a></p>
+  {% endif %}
+
+  {% if my_load and detail %}
+  <div class="card stack is-tight">
+    <h2>My load this week</h2>
+    <div class="bar {{ my_load.css }}"><span data-pct="{{ my_load.bar_pct }}"></span></div>
+    <p>{{ my_load.load|floatformat:"-1" }} of {{ my_load.capacity }} periods · <span class="pill {{ my_load.css }}">{{ my_load.word }}</span>
+      <a href="{% url 'capacity:load_person' user.pk %}">What makes this up</a></p>
+  </div>
+  {% endif %}
+
+  <section class="stack">
+    <h2>Needs attention</h2>
+    {% if issues %}
+      {% include "capacity/_issue_list.html" with tour="capacity-attention" %}
+      {% if more_issues %}<p class="muted">{{ more_issues }} more. Select Show detail to list them all.</p>{% endif %}
+    {% else %}
+      <div class="banner is-ok" data-tour="capacity-attention">All clear: every topic has a main and a standby, and no one is over capacity.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

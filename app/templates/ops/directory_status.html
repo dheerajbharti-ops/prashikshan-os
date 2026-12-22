@@ -1,0 +1,6 @@
+{% comment %}Last membership refresh. Needs `obj` (directory.models.DirectorySignOn).{% endcomment %}
+<dl class="kv">
+  <dt>Last sync</dt><dd>{% if obj.last_sync_at %}{{ obj.last_sync_at|date:"j M Y, H:i" }} ({{ obj.last_sync_how|default:"Sync" }}) {% if obj.last_sync_ok %}<span class="pill is-ok">OK</span>{% else %}<span class="pill is-danger">Problem</span>{% endif %}{% else %}<span class="pill is-muted">Not yet</span>{% endif %}</dd>
+  {% if obj.last_sync_ok %}<dt>People synced</dt><dd>{{ obj.last_sync_people|default:"0" }} people, {{ obj.last_sync_groups|default:"0" }} groups; {{ obj.last_sync_roles_changed|default:"0" }} stored role{{ obj.last_sync_roles_changed|pluralize }} updated</dd>{% endif %}
+  {% if obj.last_sync_error %}<dt>Errors</dt><dd>{{ obj.last_sync_error }}</dd>{% endif %}
+</dl>

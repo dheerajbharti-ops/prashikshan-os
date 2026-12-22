@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Planner · {{ first|date:"F Y" }}{% endblock %}
+{% block heading %}Planner{% endblock %}
+{% block subtitle %}<p>{{ first|date:"F Y" }}. Pick a day to see it in full.</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'planner:activity_new' %}{% if picked %}?date={{ picked|date:'Y-m-d' }}{% endif %}" data-tour="planner-new">Add activity</a>
+{% endblock %}
+{% block content %}
+{% include "planner/_tabs.html" %}
+<div class="row is-spread">
+  <div class="row">
+    <a class="btn btn-quiet btn-sm" href="?y={{ prev.year }}&amp;m={{ prev.month }}" aria-label="Previous month">← {{ prev|date:"M" }}</a>
+    <a class="btn btn-quiet btn-sm" href="?">This month</a>
+    <a class="btn btn-quiet btn-sm" href="?y={{ next.year }}&amp;m={{ next.month }}" aria-label="Next month">{{ next|date:"M" }} →</a>
+  </div>
+</div>
+<div class="cal" role="grid" aria-label="{{ first|date:'F Y' }}">
+  {% for name in weekdays %}<div class="cal-head" role="columnheader">{{ name }}</div>{% endfor %}
+  {% for cell in cells %}
+  <div class="cal-day{% if cell.out %} is-out{% endif %}{% if cell.today %} is-today{% endif %}{% if cell.holiday %} is-closed{% endif %}" role="gridcell"{% if cell.picked %} aria-selected="true"{% endif %}>
+    <a class="cal-date" href="?y={{ first.year }}&amp;m={{ first.month }}&amp;day={{ cell.date|date:'Y-m-d' }}#day" aria-label="{{ cell.date|date:'l j F' }}{% if cell.events %}, {{ cell.events|length }} activit{{ cell.events|length|pluralize:'y,ies' }}{% endif %}">{{ cell.date|date:"j" }}</a>
+    {% if cell.holiday %}<span class="cal-note">{{ cell.holiday }}</span>{% endif %}
+    {% for a in cell.events %}<a class="cal-event {{ a.category.colour_token }}" href="{% url 'planner:activity' a.pk %}" title="{{ a.title }}">{{ a.title }}</a>{% endfor %}
+    {% if cell.more %}<a class="cal-more" href="?y={{ first.year }}&amp;m={{ first.month }}&amp;day={{ cell.date|date:'Y-m-d' }}#day">+{{ cell.more }} more</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if picked %}
+<section class="card stack" id="day">
+  <div class="row is-spread">
+    <h2>{{ picked|date:"l j F" }}</h2>
+    <a class="btn btn-quiet btn-sm" href="{% url 'planner:activity_new' %}?date={{ picked|date:'Y-m-d' }}">Add activity on {{ picked|date:"j M" }}</a>
+  </div>
+  {% if day_items %}
+  <ul class="list">
+    {% for a in day_items %}
+    <li><div class="list-main"><a class="list-title" href="{% url 'planner:activity' a.pk %}">{{ a.title }}</a>
+      <span class="list-meta"><span class="tag {{ a.category.colour_token }}">{{ a.category.label }}</span> {% if a.start_time %}{{ a.start_time|time:"H:i" }}{% if a.end_time %}–{{ a.end_time|time:"H:i" }}{% endif %}{% else %}All day{% endif %}{% if a.venue %} · {{ a.venue }}{% endif %}</span></div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nothing planned on this day.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

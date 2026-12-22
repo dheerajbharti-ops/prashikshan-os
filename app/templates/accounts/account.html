@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}My account{% endblock %}
+{% block heading %}My account{% endblock %}
+{% block subtitle %}{% role_scope user as scope %}{% scope_help_url user as scope_url %}<p data-role-line>You are signed in as {% role_marker user %}{% if scope %}: you can {{ scope }}.{% endif %}{% if scope_url %} <a href="{{ scope_url }}">What you can and cannot do here</a>{% endif %}</p>{% endblock %}
+{% block page_actions %}{% if has_password %}<a class="btn btn-primary" href="{% url 'password_change' %}" data-tour="change-password">Change password</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <section class="card stack">
+    <dl class="kv">
+      <dt>User name</dt><dd>{{ user.username }}</dd>
+      <dt>Name</dt><dd>{{ user.name }}</dd>
+      <dt>Role</dt><dd>{% role_marker user %}</dd>
+    </dl>
+    {% if has_password %}<p class="hint">To change your name or role, ask an administrator. Your password is yours alone: nobody else can see it.</p>
+    {% else %}<p class="hint">You sign in with your organisation account, so your name and password are changed there.</p>{% endif %}
+  </section>
+
+  <section class="stack" data-tour="preferences">
+    <h2>How it looks to you</h2>
+    <form method="post" class="form" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" with form=prefs %}
+      {% include "partials/field.html" with field=prefs.pref_mode %}
+      {% include "partials/field.html" with field=prefs.pref_density %}
+      {% include "partials/field.html" with field=prefs.start_page %}
+      <div class="form-actions">
+        <button type="submit" name="action" value="save_preferences" class="btn">Save preferences</button>
+        {% if has_prefs %}<button type="submit" name="action" value="reset_preferences" class="btn btn-quiet" formnovalidate>Reset to site defaults</button>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="stack" data-tour="sign-ins">
+    <h2>Your recent sign-ins</h2>
+    {% if sign_ins %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">When</th><th scope="col">What happened</th><th scope="col">From address</th></tr></thead>
+      <tbody>
+        {% for e in sign_ins %}
+        <tr><td class="nowrap">{{ e.created_at|date:"j M Y, H:i" }}</td>
+          <td><span class="pill {% if e.ok %}is-ok{% else %}is-warn{% endif %}">{{ e.words }}</span></td>
+          <td>{{ e.ip|default:"Not recorded" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">{% time_zone_note %} If you see a sign-in that was not you, change your password now and tell an administrator.</p>
+    {% else %}
+    <p class="muted">Sign-ins to your account will be listed here.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

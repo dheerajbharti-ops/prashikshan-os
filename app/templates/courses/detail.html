@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/courses.css' %}">{% endblock %}
+{% block title %}{{ course.code }} syllabus{% endblock %}
+{% block heading %}{{ course.title }}{% endblock %}
+{% block subtitle %}<p>Syllabus · {{ course.code }}{% if course.subtitle %} · {{ course.subtitle }}{% endif %}</p>{% endblock %}
+{% block page_actions %}
+{% if versions|length > 1 %}
+<form method="get" class="row" data-tour="course-version">
+  <label class="visually-hidden" for="version-pick">Version</label>
+  <select id="version-pick" name="v" class="input">
+    {% for v in versions %}<option value="{{ v.label }}"{% if v == version %} selected{% endif %}>Version {{ v.label }}{% if v.is_current %} (current){% elif v.is_draft %} (draft){% endif %}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn btn-quiet">Show</button>
+</form>
+{% endif %}
+{% if version or can_edit %}
+<details class="more-menu">
+  <summary class="btn btn-quiet">More</summary>
+  <div class="more-panel">
+    <ul class="more-list">
+      {% if version %}
+      {% if versions|length > 1 %}<li><a href="{% url 'courses:compare' course.code %}">Compare versions side by side</a></li>{% endif %}
+      <li><a href="{% url 'courses:domains' course.code %}?v={{ version.label|urlencode }}">Periods by domain</a></li>
+      <li><a href="{% url 'courses:frameworks' %}?course={{ course.code|urlencode }}">Framework items</a></li>
+      <li><a href="{% url 'courses:timetable' %}?course={{ course.code|urlencode }}&amp;v={{ version.label|urlencode }}">Timetable</a></li>
+      {% endif %}
+      {% if can_edit %}
+      <li><a href="{% url 'courses:version_new' course.code %}">New version</a></li>
+      {% if version and not version.is_current and not version.is_draft %}
+      <li><form method="post" action="{% url 'courses:version_make_current' course.code version.label %}">{% csrf_token %}<button type="submit" data-confirm="New {% term "batch" "plural_lower" %} will use version {{ version.label }}. Make it the current version?">Make version {{ version.label }} current</button></form></li>
+      {% endif %}
+      {% endif %}
+      {% if can_edit_weeks %}<li><a href="{% url 'courses:week_new' course.code version.label %}">Add week</a></li>{% endif %}
+      {% if can_edit %}<li><a href="{% url 'courses:course_edit' course.code %}">Edit course</a></li>{% endif %}
+    </ul>
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+{% if version %}
+{% if draft_change %}
+<div class="banner is-info" role="status" data-tour="course-draft"><span><strong>Draft</strong> for {% term "batch" "lower" %} {{ draft_change.batch.code }}: {{ draft_change.title }} ({{ draft_change.get_status_display|lower }}).{% if can_edit_weeks %} Change weeks and topics here (or <a href="{% url 'ingest:kind' 'syllabus' %}">import them from a file</a>, version name {{ version.label }}), then submit it on the {% term "batch" "lower" %}'s page.{% else %} It cannot be changed at this step.{% endif %}</span> <a class="btn btn-sm" href="{% url 'batches:detail' draft_change.batch.code %}#plan-changes">Open {{ draft_change.batch.code }}</a></div>
+{% endif %}
+
+<div class="row is-spread syllabus-head">
+  <p class="syllabus-totals">{{ summary.weeks_count }} week{{ summary.weeks_count|pluralize }} · {{ summary.totals.total }} period{{ summary.totals.total|pluralize }} · {{ hours }} hours · Version {{ version.label }}, {% if version.is_current %}current{% elif version.is_draft %}draft, not in use{% else %}not the current version{% endif %}</p>
+  <div class="chips syllabus-switches" role="group" aria-label="Show on this page" data-tour="course-switches">
+    {% if can_compare %}
+    <form method="get">
+      <input type="hidden" name="v" value="{{ version.label }}">
+      {% if show_changes %}<input type="hidden" name="base" value="{{ base.label }}">{% endif %}
+      <button type="submit" class="chip" name="changes" value="{% if show_changes %}0{% else %}1{% endif %}" aria-pressed="{% if show_changes %}true{% else %}false{% endif %}">Show changes</button>
+    </form>
+    {% endif %}
+    <form method="get">
+      <input type="hidden" name="v" value="{{ version.label }}">
+      {% if show_changes %}<input type="hidden" name="base" value="{{ base.label }}">{% endif %}
+      <button type="submit" class="chip" name="map" value="{% if show_map %}0{% else %}1{% endif %}" aria-pressed="{% if show_map %}true{% else %}false{% endif %}">Show mapping</button>
+    </form>
+  </div>
+</div>
+
+{% if show_changes %}
+<div class="row is-spread syllabus-changes">
+  <p><strong>{{ overlay.counts.added }} added · {{ overlay.counts.changed }} changed · {{ overlay.counts.removed }} removed · periods {{ overlay.periods.0 }} → {{ overlay.periods.1 }}</strong> <span class="muted">compared with version {{ base.label }}{% if base.is_current %} (current){% elif base.is_draft %} (draft){% endif %}</span></p>
+  <form method="get" class="row no-print">
+    <input type="hidden" name="v" value="{{ version.label }}">
+    <input type="hidden" name="changes" value="1">
+    <label for="base-pick">Compared with</label>
+    <select id="base-pick" name="base" class="input">
+      {% for v in bases %}<option value="{{ v.label }}"{% if v == base %} selected{% endif %}>Version {{ v.label }}{% if v.is_current %} (current){% elif v.is_draft %} (draft){% endif %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm">Compare</button>
+  </form>
+</div>
+{% endif %}
+
+{% if show_map and strip %}
+<section class="card stack is-tight domain-strip-card" aria-labelledby="strip-title">
+  <div class="row is-spread">
+    <h2 id="strip-title" class="domain-strip-title">Periods by domain</h2>
+    <a href="{% url 'courses:frameworks' %}?course={{ course.code|urlencode }}">Framework mapping</a>
+  </div>
+  <div class="domain-strip" aria-hidden="true">{% for s in strip %}<span class="{{ s.cat }}" data-pct="{{ s.share }}"></span>{% endfor %}</div>
+  <ul class="domain-legend">{% for s in strip %}<li><span class="tag {{ s.cat }}">{{ s.domain.name }}</span> <span class="num">{{ s.periods }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if weeks %}
+<div class="tabs" data-tour="course-weeks">
+  {% for w in weeks %}
+  <button type="button" class="tab" id="tab-week-{{ w.week.number }}" aria-controls="week-{{ w.week.number }}"{% if forloop.first %} aria-selected="true"{% endif %}>Week {{ w.week.number }}{% if show_changes and w.changed %}<span class="small muted"> · {{ w.changed }} change{{ w.changed|pluralize }}</span>{% endif %}</button>
+  {% endfor %}
+</div>
+{% for w in weeks %}
+<section id="week-{{ w.week.number }}" class="stack"{% if not forloop.first %} hidden{% endif %}>
+  <div class="row is-spread">
+    <h2>Week {{ w.week.number }}{% if w.week.title %}: {{ w.week.title }}{% endif %}</h2>
+    {% if can_edit_weeks and not w.only_base %}<span class="row"><a class="btn btn-quiet btn-sm" href="{% url 'courses:week_edit' w.week.pk %}">Edit week</a><a class="btn btn-quiet btn-sm" href="{% url 'courses:row_new' w.week.pk %}">Add topic</a></span>{% endif %}
+  </div>
+  {% if w.only_base %}<p class="muted">Version {{ version.label }} has no week {{ w.week.number }}. Its topics in version {{ base.label }}:</p>{% endif %}
+  {% if w.lines %}
+  <div class="table-wrap">
+    <table class="table syllabus">
+      <caption class="visually-hidden">Week {{ w.week.number }} topics and periods</caption>
+      <thead><tr><th>Day</th><th>Topic</th>{% if show_map %}<th>Domain</th><th>By type</th>{% endif %}<th class="num">Periods</th></tr></thead>
+      <tbody>
+      {% for line in w.lines %}{% with row=line.row tag=line.tag %}
+        <tr{% if tag %} class="chg is-{{ tag.kind }}"{% endif %}>
+          <td class="nowrap">Day {{ row.day }}</td>
+          <td>
+            {% if line.removed %}<span class="diff-old">{{ row.topic }}</span>{% elif can_edit_weeks %}<a href="{% url 'courses:row_edit' row.pk %}">{{ row.topic }}</a>{% else %}{{ row.topic }}{% endif %}
+            {% if tag %} <span class="pill {% if tag.kind == 'added' %}is-ok{% elif tag.kind == 'removed' %}is-danger{% elif tag.kind == 'moved' %}is-muted{% else %}is-info{% endif %}">{{ tag.label }}</span>{% if tag.what %}<div class="small">{{ tag.what|join:"; " }}</div>{% endif %}{% endif %}
+            {% if row.detail and not line.removed %}<div class="small muted">{{ row.detail }}</div>{% endif %}
+          </td>
+          {% if show_map %}
+          <td class="nowrap"><abbr title="{{ row.domain.name }}">{{ row.domain.code }}</abbr>{% if row.sub_domain %}<div class="small muted">{{ row.sub_domain.name }}</div>{% endif %}</td>
+          <td class="nowrap">{% include "courses/_period_split.html" with t=row.t_periods d=row.d_periods p=row.p_periods e=row.e_periods %}</td>
+          {% endif %}
+          <td class="num">{% if line.removed %}<span class="diff-old">{{ row.total_periods }}</span>{% else %}<strong>{{ row.total_periods }}</strong>{% endif %}</td>
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+      {% if not w.only_base %}
+      <tfoot>
+        <tr><th scope="row" colspan="{% if show_map %}3{% else %}2{% endif %}">Week {{ w.week.number }} total</th>{% if show_map %}<td class="nowrap">{% include "courses/_period_split.html" with t=w.totals.t d=w.totals.d p=w.totals.p e=w.totals.e %}</td>{% endif %}<td class="num"><strong>{{ w.totals.total }}</strong></td></tr>
+        <tr><th scope="row" colspan="{% if show_map %}3{% else %}2{% endif %}">Course total</th>{% if show_map %}<td class="nowrap">{% include "courses/_period_split.html" with t=summary.totals.t d=summary.totals.d p=summary.totals.p e=summary.totals.e %}</td>{% endif %}<td class="num"><strong>{{ summary.totals.total }}</strong></td></tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No topics in this week yet.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% else %}
+  {% if can_edit_weeks %}
+    {% url 'courses:week_new' course.code version.label as week_url %}
+    {% include "partials/empty.html" with title="No weeks yet" text="Add the first week, then its topics. Or import the whole plan from a spreadsheet." action_url=week_url action_label="Add week" %}
+  {% else %}
+    {% include "partials/empty.html" with title="No weeks yet" text="This version has no weekly plan yet." %}
+  {% endif %}
+{% endif %}
+
+{% if goals or certs or roles %}
+<details class="card">
+  <summary>About this course</summary>
+  <div class="grid-3">
+    {% if goals %}<section class="stack is-tight"><h2>End goals</h2><ul>{% for g in goals %}<li>{{ g.text }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if certs %}<section class="stack is-tight"><h2>Certifications</h2><ul>{% for c in certs %}<li>{{ c }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if roles %}<section class="stack is-tight"><h2>Job roles</h2><ul>{% for r in roles %}<li>{{ r }}</li>{% endfor %}</ul></section>{% endif %}
+  </div>
+</details>
+{% endif %}
+{% else %}
+  {% if can_edit %}
+    {% url 'courses:version_new' course.code as version_url %}
+    {% include "partials/empty.html" with title="No version yet" text="A version holds the weekly plan. Add the first one." action_url=version_url action_label="New version" %}
+  {% else %}
+    {% include "partials/empty.html" with title="No plan yet" text="This course has no weekly plan yet." %}
+  {% endif %}
+{% endif %}
+{% endblock %}

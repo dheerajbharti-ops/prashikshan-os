@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Setup · {{ step.title }}{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:index' %}">← Admin</a>
+  <h1>{{ step.title }}</h1>
+  <p class="muted">Setup, step {{ step.n }} of {{ setup.total }}. You can skip any step and come back later.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <ol class="steps">
+    {% for s in setup.steps %}<li class="step{% if s.state %} is-done{% endif %}"{% if s.n == step.n %} aria-current="step"{% endif %}><a href="{% url 'ops:setup_step' s.n %}">{{ s.short }}</a></li>{% endfor %}
+  </ol>
+
+  {% if step.key == "name" %}
+  <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% include "partials/field.html" with field=form.org_name %}
+    {% include "partials/field.html" with field=form.product_name %}
+    {% include "partials/field.html" with field=form.short_name %}
+    {% include "partials/field.html" with field=form.tagline %}
+    {% include "partials/field.html" with field=form.logo_file %}
+    {% include "partials/field.html" with field=form.theme %}
+    {% include "partials/field.html" with field=form.time_zone %}
+    <div class="form-actions">
+      <button type="submit" name="action" value="save" class="btn btn-primary">Save and continue</button>
+      <button type="submit" name="action" value="skip" class="btn btn-quiet" formnovalidate>Skip this step</button>
+    </div>
+  </form>
+
+  {% elif step.key == "data" %}
+  <div class="card stack">
+    <p>The system needs some starting data: activity categories, checklist templates, subject domains, example courses and the help pages.</p>
+    <p><strong>Sample data</strong> is an invented small school. It is the quickest way to see everything working, and you can replace it later. If your organisation has its own <strong>data pack</strong> file, load that instead.</p>
+  </div>
+  {% if have_data %}<div class="banner is-ok"><span>Starting data is already loaded: {{ loaded.categories }} activity categor{{ loaded.categories|pluralize:"y,ies" }} and {{ loaded.courses }} course{{ loaded.courses|pluralize }}. You can continue. Loading again adds only what is missing.</span></div>{% endif %}
+  {% if keeps_settings %}<p class="hint">The name, logo, look and other settings you have already saved are kept: loading data here does not change them.</p>{% endif %}
+  <form method="post" class="form-actions">{% csrf_token %}
+    {% if have_data %}
+    <button type="submit" name="action" value="save" class="btn btn-primary">Continue</button>
+    <button type="submit" name="action" value="load_sample" class="btn">Load sample data again</button>
+    {% else %}
+    <button type="submit" name="action" value="load_sample" class="btn btn-primary">Load sample data</button>
+    {% endif %}
+    <a class="btn" href="{% url 'ingest:pack' %}">Load my own data pack</a>
+    {% if not have_data %}<button type="submit" name="action" value="skip" class="btn btn-quiet">Skip this step</button>{% endif %}
+  </form>
+  <p class="hint">After you apply your own data pack you are brought back to the next setup step.</p>
+
+  {% elif step.key == "signin" %}
+  <div class="card stack">
+    <dl class="kv">
+      <dt>Single sign-on</dt>
+      <dd><span class="pill is-ok">On</span> People sign in with their directory account.</dd>
+      <dt>Sign-in service</dt>
+      <dd><span class="pill {{ signin_check.pill }}">{{ signin_check.word }}</span> {{ signin_check.detail }}</dd>
+      <dt>Local {% term "tier.super_admin" %}</dt>
+      <dd>{% if local_admins %}<span class="pill is-ok">OK</span> {{ local_admins }} local {% term "tier.super_admin" %} account{{ local_admins|pluralize }}. Keep one for emergencies: it works at the local sign-in page even when single sign-on is down.{% else %}<span class="pill is-warn">Warning</span> There is no local {% term "tier.super_admin" %} account. Create one in Admin, then Users, so you can still get in if single sign-on stops.{% endif %}</dd>
+    </dl>
+    <p>To test: open a private browser window, sign in as an ordinary person, and check that they arrive on their Home page. If they see “no role yet”, map their group in the next step.</p>
+  </div>
+  <form method="post" class="form-actions">{% csrf_token %}
+    <button type="submit" name="action" value="save" class="btn btn-primary">Continue</button>
+    <button type="submit" name="action" value="skip" class="btn btn-quiet">Skip this step</button>
+  </form>
+
+  {% elif step.key == "groups" %}
+  <p>When someone signs in through the directory, their groups decide their role. Add one line for each group that should have access.</p>
+  {% if mappings %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Directory group</th><th scope="col">Role</th></tr></thead>
+    <tbody>{% for m in mappings %}<tr><td>{{ m.external_group }}</td><td>{{ m|mapping_role }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No groups are mapped yet.</p>{% endif %}
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <div class="form-actions">
+      <button type="submit" name="action" value="add_mapping" class="btn">Add mapping</button>
+    </div>
+  </form>
+  <form method="post" class="form-actions">{% csrf_token %}
+    <button type="submit" name="action" value="save" class="btn btn-primary">Continue</button>
+    <button type="submit" name="action" value="skip" class="btn btn-quiet">Skip this step</button>
+  </form>
+
+  {% elif step.key == "people" %}
+  <div class="card stack">
+    <p>{{ people }} {{ people|pluralize:"person has,people have" }} a role so far. Add the rest in whichever way suits:</p>
+    <ul class="list">
+      <li><div class="list-main"><span class="list-title">Import {% term "tier.instructor" "plural_lower" %}</span><span class="list-meta">From a spreadsheet: names, subjects they teach and weekly limits.</span></div><a class="btn btn-sm" href="{% url 'ingest:kind' 'roster' %}">Open</a></li>
+      <li><div class="list-main"><span class="list-title">Import {% term "tier.student" "plural_lower" %}</span><span class="list-meta">From a spreadsheet, one {% term "batch" "lower" %} at a time. Import the training plan first.</span></div><a class="btn btn-sm" href="{% url 'ingest:kind' 'students' %}">Open</a></li>
+      <li><div class="list-main"><span class="list-title">Add one person by hand</span><span class="list-meta">You get a first sign-in slip with a temporary password to hand over.</span></div><a class="btn btn-sm" href="{% url 'ops:user_new' %}">Open</a></li>
+    </ul>
+  </div>
+  {% if waiting %}<div class="banner is-info"><span>{{ waiting }} imported {{ waiting|pluralize:"person has,people have" }} no password yet.</span> <a class="btn btn-sm" href="{% url 'ops:slips' %}">Make first sign-in slips</a></div>{% endif %}
+  <form method="post" class="form-actions">{% csrf_token %}
+    <button type="submit" name="action" value="save" class="btn btn-primary">{% if last %}Finish setup{% else %}Continue{% endif %}</button>
+  </form>
+
+  {% else %}
+  <p>{% if form.link_fields|length > 1 %}{% term "tier.student" "plural" %} get one large button on their Home page for each address you fill in here. Leave a box empty and its button is not shown.{% else %}{% term "tier.student" "plural" %} get one large button on their Home page that opens the {% term "lab" "lower" %}. Leave the box empty and no button is shown.{% endif %} You can change this later in Admin, then Settings.</p>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+    <div class="form-actions">
+      <button type="submit" name="action" value="save" class="btn btn-primary">{% if last %}Finish setup{% else %}Save and continue{% endif %}</button>
+      <button type="submit" name="action" value="skip" class="btn btn-quiet" formnovalidate>Skip this step</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

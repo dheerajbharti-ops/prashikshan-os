@@ -1,0 +1,178 @@
+# Prashikshan OS appliance: one host, Docker Compose.
+#
+# This file is the STANDALONE edition (the default): proxy, app, app-jobs, db.
+# One name, training.<BASE_DOMAIN>. People and passwords are managed in the app.
+#
+# The FULL edition adds single sign-on (Keycloak in front of your directory),
+# chat (Mattermost) and the password vault (Vaultwarden) as an overlay:
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml ...
+# scripts/install.sh picks the files from EDITION in .env.
+#
+# All settings and secrets come from .env (written by scripts/install.sh).
+# Only the proxy publishes ports. Every other service sits on an internal
+# network with no route out of the host.
+
+name: ${COMPOSE_PROJECT_NAME:-prashikshan}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-env: &app-env
+  # The app derives FEATURE_SSO, FEATURE_CHAT and FEATURE_VAULT from EDITION.
+  # docker-compose.full.yml sets EDITION=full and adds the sign-on settings.
+  EDITION: standalone
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: "0"
+  DJANGO_ALLOWED_HOSTS: training.${BASE_DOMAIN},app,localhost
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${APP_URL:?set APP_URL}
+  PRASHIKSHAN_DATA_DIR: /srv/data
+  STATIC_ROOT: /app/staticfiles
+  DATABASE_HOST: db
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: app
+  DATABASE_USER: app
+  DATABASE_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+  BOOTSTRAP_ADMIN_USER: ${BOOTSTRAP_ADMIN_USER:-admin}
+  SUPERVISOR_LIMIT: ${SUPERVISOR_LIMIT:-4}
+  # Admin -> Certificate: the names to check an uploaded certificate against, and the public
+  # certificate files (status, built-in root) written by scripts/apply-certificate.sh.
+  BASE_DOMAIN: ${BASE_DOMAIN:?set BASE_DOMAIN}
+  CERTIFICATE_PUBLIC_DIR: /srv/certs-public
+  # Plain HTTP (standalone only, TLS_MODE=http): sign-in cookies cannot be marked Secure.
+  INSECURE_COOKIES: ${PLAIN_HTTP:-0}
+  # BOOTSTRAP_ADMIN_PASSWORD is not set here: install.sh hands it to the one
+  # bootstrap_admin command only, so it is not in the containers' settings.
+
+services:
+  proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN:?set BASE_DOMAIN}
+      # builtin (default), organisation or http: which proxy/front/*.caddy is used (proxy/Caddyfile)
+      TLS_MODE: ${TLS_MODE:-builtin}
+      # "internal" = the built-in certificate; or "/certs/fullchain.pem /certs/privkey.pem"
+      TLS_CERT_ARGS: ${TLS_CERT_ARGS:-internal}
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./proxy/front:/etc/caddy/front:ro
+      - certs:/certs:ro
+      - proxy_data:/data
+      - proxy_config:/config
+    networks:
+      edge: {}
+      backend:
+        aliases:
+          - training.${BASE_DOMAIN}
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8088/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  app:
+    image: prashikshan/app:${APP_VERSION:-dev}
+    build:
+      context: ./app
+    restart: unless-stopped
+    logging: *logging
+    command: ["web"]
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "1"
+    volumes:
+      - app_data:/srv/data
+      - certs_public:/srv/certs-public:ro
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+
+  app-jobs:
+    image: prashikshan/app:${APP_VERSION:-dev}
+    restart: unless-stopped
+    logging: *logging
+    command: ["jobs"]
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    environment:
+      <<: *app-env
+      JOBS_INTERVAL_SECONDS: ${JOBS_INTERVAL_SECONDS:-3600}
+    volumes:
+      - app_data:/srv/data
+    networks: [backend]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+      # db/init creates one database per password given here; the full overlay
+      # adds KC_DB_PASSWORD and CHAT_DB_PASSWORD.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  edge: {}
+  backend:
+    internal: true
+
+# Production: every volume is a bind to a folder under ${DATA_ROOT} (default
+# /srv/data), so backup is one tree. scripts/install.sh creates the folders.
+volumes:
+  db_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/postgres"}
+  app_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/app"}
+  certs:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/certs"}
+  # Public certificate files only (never a key): read by the app, root-owned.
+  certs_public:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/certs/public"}
+  proxy_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/proxy/data"}
+  proxy_config:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/proxy/config"}

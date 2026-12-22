@@ -1,0 +1,11 @@
+{% comment %}Planned load beside a person picker, for whoever allots work (capacity.dashboard.load_hints).
+`hints.chosen` is the person picked now, if any; the list holds everyone who can be picked.{% endcomment %}
+{% if hints %}
+<div class="load-hints" data-load-hints>
+  {% if hints.chosen %}<p class="hint" data-load-hint-chosen><strong>{{ hints.chosen.text }}</strong></p>{% endif %}
+  <details>
+    <summary class="small">Planned load of each person, week of {{ hints.week|date:"d M" }}</summary>
+    <ul class="small load-hint-list">{% for h in hints.people %}<li>{{ h.text }}{% if h.word != "OK" %} · <span class="pill {{ h.css }}">{{ h.word }}</span>{% endif %}</li>{% endfor %}</ul>
+  </details>
+</div>
+{% endif %}

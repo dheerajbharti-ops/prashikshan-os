@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} by domain{% endblock %}
+{% block heading %}{{ course.code }} by domain{% endblock %}
+{% block subtitle %}<p>How the {% if unit == "hours" %}hours{% else %}periods{% endif %} of version {{ version.label }} are shared between domains.{% if unit == "hours" %} One period is {{ period_minutes }} minutes.{% endif %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{% url 'courses:detail' course.code %}?v={{ version.label|urlencode }}">Back to the course</a>{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+<form method="get" class="chips" aria-label="Show as">
+  <input type="hidden" name="v" value="{{ version.label }}">
+  <button type="submit" class="chip" name="unit" value="periods" aria-pressed="{% if unit == 'periods' %}true{% else %}false{% endif %}">Periods</button>
+  <button type="submit" class="chip" name="unit" value="hours" aria-pressed="{% if unit == 'hours' %}true{% else %}false{% endif %}">Hours</button>
+</form>
+{% if items %}
+<section class="card">
+  <div class="hbar-chart">
+    {% for e in items %}
+    <div class="hbar-row">
+      <span class="hbar-label" title="{{ e.domain.name }}">{{ e.domain.name }}</span>
+      <span class="hbar"><span data-pct="{{ e.pct }}"></span></span>
+      <span class="hbar-value">{% if unit == "hours" %}{{ e.hours }} h{% else %}{{ e.periods }} periods{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% for e in items %}{% if e.children %}
+<details class="card">
+  <summary>{{ e.domain.name }}: split by sub-domain</summary>
+  <div class="hbar-chart">
+    {% for c in e.children %}
+    <div class="hbar-row">
+      <span class="hbar-label" title="{{ c.label }}">{{ c.label }}</span>
+      <span class="hbar"><span data-pct="{{ c.pct }}"></span></span>
+      <span class="hbar-value">{% if unit == "hours" %}{{ c.hours }} h{% else %}{{ c.periods }} periods{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}{% endfor %}
+{% else %}
+{% include "partials/empty.html" with title="No topics yet" text="Once this version has topics, their periods appear here by domain." %}
+{% endif %}
+{% endblock %}

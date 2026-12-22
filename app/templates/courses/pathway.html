@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Pathway{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/courses.css' %}">{% endblock %}
+{% block heading %}Learning pathway{% endblock %}
+{% block subtitle %}<p>The order in which courses build on each other. Select a step to open its course.</p>{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+{% if layout %}
+<div class="card pathway-wrap">
+  <svg class="pathway" viewBox="0 0 {{ layout.width }} {{ layout.height }}" width="{{ layout.width }}" height="{{ layout.height }}" role="group" aria-label="Learning pathway" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="pathway-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path class="pathway-arrow" d="M0,0 L10,5 L0,10 z"></path>
+      </marker>
+    </defs>
+    {% for link in layout.links %}<path class="pathway-link is-{{ link.kind }}" d="{{ link.d }}" marker-end="url(#pathway-arrow)"></path>{% endfor %}
+    {% for n in layout.nodes %}
+    {% if n.node.course %}<a href="{% url 'courses:detail' n.node.course.code %}" class="pathway-node is-{{ n.node.kind }}" aria-label="{{ n.node.get_kind_display }}: {{ n.node.title }}">{% else %}<g class="pathway-node is-{{ n.node.kind }} is-static" role="img" aria-label="{{ n.node.get_kind_display }}: {{ n.node.title }}">{% endif %}
+      <title>{{ n.node.get_kind_display }}: {{ n.node.title }}</title>
+      {% if n.node.kind == "gate" %}<polygon class="pathway-shape" points="{{ n.diamond }}"></polygon>
+      {% elif n.node.kind == "capsule" %}<rect class="pathway-shape" x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="32" ry="32"></rect>
+      {% elif n.node.kind == "branch" %}<rect class="pathway-shape" x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="4" ry="4"></rect>
+      {% else %}<rect class="pathway-shape" x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="14" ry="14"></rect>{% endif %}
+      {% for line in n.lines %}<text class="pathway-text" x="{{ n.cx }}" y="{{ line.y }}" text-anchor="middle">{{ line.text }}</text>{% endfor %}
+    {% if n.node.course %}</a>{% else %}</g>{% endif %}
+    {% endfor %}
+  </svg>
+</div>
+<p class="small muted">Rounded boxes are core steps. Diamonds are gates to pass before moving on. Square boxes below are branches; pill shapes are short modules.</p>
+{% else %}
+{% include "partials/empty.html" with title="No pathway yet" text="The pathway shows how courses lead from one to the next. It is loaded from the data pack." %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Planner{% endblock %}
+{% block heading %}Planner{% endblock %}
+{% block subtitle %}<p>Training activities by date, with their checklists.</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-quiet" href="{% url 'planner:print' %}{% if q or cat %}?q={{ q|urlencode }}&amp;cat={{ cat|urlencode }}{% endif %}">Print</a>
+<a class="btn btn-primary" href="{% url 'planner:activity_new' %}" data-tour="planner-new">Add activity</a>
+{% endblock %}
+{% block content %}
+{% include "planner/_tabs.html" %}
+{% if not any_activity %}
+{% url 'planner:activity_new' as new_url %}
+{% include "partials/empty.html" with title="No activities yet" text="The planner shows training activities by date, with a checklist for each. Start by adding the next one coming up." action_url=new_url action_label="Add activity" %}
+{% else %}
+{% include "planner/_filters.html" %}
+<div class="row is-spread">
+  <p class="muted small">{% if show_past %}Showing the last 90 days and everything ahead.{% else %}Showing today and everything ahead.{% endif %}</p>
+  <a class="btn btn-quiet btn-sm no-print" href="?{{ toggle_query }}">{% if show_past %}Hide past{% else %}Show past{% endif %}</a>
+</div>
+{% if agenda %}
+<div class="agenda">
+  {% for day in agenda %}
+  <section class="agenda-day" aria-label="{{ day.date|date:'l j F Y' }}">
+    <div class="agenda-date">
+      <span class="agenda-dow">{{ day.date|date:"D" }}</span>
+      <span class="agenda-num">{{ day.date|date:"j" }}</span>
+      <span class="agenda-dow">{{ day.date|date:"M Y" }}</span>
+      {% if day.label %}<span class="agenda-note">{{ day.label }}</span>{% endif %}
+    </div>
+    <div class="agenda-items">
+      {% for a in day.items %}
+      <div class="agenda-item {{ a.category.colour_token }}">
+        <span class="agenda-time">{% if a.start_time %}{{ a.start_time|time:"H:i" }}{% if a.end_time %}–{{ a.end_time|time:"H:i" }}{% endif %}{% else %}All day{% endif %}</span>
+        <div>
+          <a class="agenda-title" href="{% url 'planner:activity' a.pk %}"{% if forloop.first and forloop.parentloop.first %} data-tour="activity-first"{% endif %}>{{ a.title }}</a>
+          <span class="agenda-meta">{{ a.category.label }}{% if a.venue %} · {{ a.venue }}{% endif %}{% if a.resource_person %} · {{ a.resource_person }}{% endif %}{% if a.end_date != a.start_date %} · until {{ a.end_date|date:"j M" }}{% endif %}</span>
+        </div>
+        <span></span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% elif filtered %}
+{% include "partials/empty.html" with title="Nothing matches" text="No activity matches this search or category. Clear the filters to see everything." %}
+{% else %}
+{% url 'planner:activity_new' as new_url %}
+{% include "partials/empty.html" with title="Nothing coming up" text="There are no activities from today onwards. Add the next one, or use Show past to look back." action_url=new_url action_label="Add activity" %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="{{ site.theme|default:'aurora' }}" data-mode="{{ ui.mode|default:'auto' }}" data-density="{{ ui.density|default:'comfortable' }}" data-theme-lock{% if user.is_authenticated %} data-mode-server{% endif %}>
+<head>
+  {% include "partials/head.html" %}
+  <title>{% block title %}{% endblock %} · {{ site.tab_suffix|default:"Training" }}</title>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% block body %}
+<main class="solo" id="main">
+  <div class="card stack">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+{% endblock %}
+{% block attribution %}{% include "partials/attribution.html" %}{% endblock %}
+{% include "partials/toasts.html" %}
+</body>
+</html>

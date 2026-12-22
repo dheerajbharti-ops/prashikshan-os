@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block heading %}Notifications{% endblock %}
+{% block page_actions %}
+{% if unread_count %}<form method="post">{% csrf_token %}<button type="submit" class="btn btn-primary">Mark all as read</button></form>{% endif %}
+{% endblock %}
+{% block content %}
+{% if page_obj.object_list %}
+<ul class="list">
+  {% for note in page_obj %}
+  <li>
+    <div class="list-main">
+      <span class="list-title">{% if note.link %}<a href="{{ note.link }}">{{ note.text }}</a>{% else %}{{ note.text }}{% endif %}</span>
+      <span class="list-meta">{{ note.created_at|date:"j M Y, H:i" }}</span>
+    </div>
+    {% if not note.read_at %}<span class="pill is-info">New</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% include "partials/pagination.html" %}
+{% else %}
+{% include "partials/empty.html" with title="No notifications" text="Messages about your tasks, approvals and {term:batch:plural_lower} appear here." %}
+{% endif %}
+{% endblock %}

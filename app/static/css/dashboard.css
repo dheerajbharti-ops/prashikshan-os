@@ -1,0 +1,290 @@
+/* Dashboard (capacity:dashboard), the Home "Today" section, the development page and the
+   load hints beside person pickers. Colours come from tokens (--heat-*, --cat-*), so light,
+   dark and custom themes follow. Colour is never the only cue: numbers, words, <title>
+   tooltips and a hatch for over capacity carry the same facts. */
+
+/* ---- Layout: two columns once the page's content area is 64 rem wide, one below ----
+   Measured on the content area (a container query), not the window, so the side rail and
+   zoom count: a window just over 64 rem with the rail open still stacks. Browsers without
+   container queries keep the one-column layout. */
+.dash-frame { container-type: inline-size; }
+
+.dash-top {
+  display: grid;
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+@container (min-width: 64rem) {
+  .dash-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+
+.dash-filters { flex-wrap: wrap; gap: var(--sp-2); }
+.dash-filters select { max-width: 100%; }
+.dash-scope { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* ---- Today card ---- */
+.dash-count { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
+.dash-gap { color: var(--warn); font-weight: var(--w-medium); }
+.dash-course { border-top: 1px solid var(--rule); padding-top: var(--sp-3); }
+.dash-course:first-of-type { border-top: 0; padding-top: 0; }
+
+.dash-course-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  font-size: var(--text-md);
+}
+
+.dash-course-name::before {
+  content: "";
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--cat, var(--ink-3));
+}
+
+.dash-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+
+/* One class: the topic (with batch and periods) takes the first line at full width; the main
+   and standby chips and any flags flow on the line below and wrap. The topic is never
+   squeezed by the chips; a single word longer than the line breaks only as a last resort. */
+.dash-class {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.dash-what { min-width: 0; }
+.dash-topic { font-weight: var(--w-medium); overflow-wrap: break-word; }
+.dash-who { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+
+.dash-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+  background: var(--surface-2);
+  border-left: 4px solid var(--cat, var(--ink-3));
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+}
+
+.dash-chip { max-width: 100%; overflow-wrap: break-word; }
+.dash-chip small { color: var(--ink-3); font-size: var(--text-xs); }
+.dash-chip.is-standby { border-left-style: dashed; color: var(--ink-2); }
+
+/* ---- Load list ---- */
+.dash-load { display: grid; gap: var(--sp-1); }
+.dash-load-bar { max-width: 100%; }
+
+/* ---- Heatmap ---- */
+.dash-month { flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.dash-month-line { margin: 0; flex: 1 1 16rem; text-align: center; }
+
+.heat-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--sp-1);
+}
+
+.heat-svg {
+  display: block;
+  width: 100%;
+  min-width: 44rem;
+  height: auto;
+}
+
+.heat-svg rect { stroke: var(--rule); stroke-width: 0.5; rx: 2px; }
+.heat-svg .heat-0 { fill: var(--heat-0); }
+.heat-svg .heat-1 { fill: var(--heat-1); }
+.heat-svg .heat-2 { fill: var(--heat-2); }
+.heat-svg .heat-3 { fill: var(--heat-3); }
+.heat-svg .heat-4 { fill: var(--heat-4); }
+.heat-svg .heat-over { fill: url(#heat-hatch); stroke: var(--heat-over); stroke-width: 1; }
+.heat-svg .heat-hatch-bg { fill: var(--heat-4); stroke: none; }
+.heat-svg .heat-hatch-line { stroke: var(--heat-over); stroke-width: 2.5; }
+.heat-svg .is-holiday { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1; }
+.heat-svg .is-future { stroke: var(--rule-strong); stroke-dasharray: 2 2; stroke-width: 0.75; }
+.heat-svg .is-today { stroke: var(--accent); stroke-width: 2; stroke-dasharray: none; }
+.heat-svg .is-selected { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
+.heat-svg a:focus { outline: none; }
+.heat-svg a:focus-visible rect { stroke: var(--focus); stroke-width: 2.5; stroke-dasharray: none; }
+.heat-svg a:hover rect { stroke: var(--ink); }
+.heat-label { fill: var(--ink-3); font-size: 9px; font-family: var(--font-sans, sans-serif); }
+
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+.heat-legend > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+
+.heat-sw {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.heat-sw.heat-0 { background: var(--heat-0); }
+.heat-sw.heat-1 { background: var(--heat-1); }
+.heat-sw.heat-2 { background: var(--heat-2); }
+.heat-sw.heat-3 { background: var(--heat-3); }
+.heat-sw.heat-4 { background: var(--heat-4); }
+.heat-sw.heat-over {
+  background: repeating-linear-gradient(45deg, var(--heat-over) 0 2px, var(--heat-4) 2px 4px);
+  border-color: var(--heat-over);
+}
+.heat-sw.is-holiday { background: var(--surface); border-color: var(--rule-strong); }
+.heat-sw.is-future { background: var(--surface); border: 1px dashed var(--rule-strong); }
+
+.dash-daypanel {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px dashed var(--control-rule, var(--rule));
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.dash-daystep { min-height: 2.75rem; }
+
+/* ---- Detail: stacked bars ---- */
+.stack-track {
+  position: relative;
+  display: flex;
+  height: 1.125rem;
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.stack-seg {
+  display: block;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cat, var(--ink-3));
+  color: var(--cat-on, var(--surface));
+  font-size: var(--text-xs);
+  line-height: 1.125rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stack-seg.is-prep { background: var(--rule-strong); }
+.stack-seg.is-admin { background: var(--ink-3); }
+.stack-seg.is-duties { background: var(--warn); }
+.stack-track.is-over .stack-seg {
+  background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--surface) 4px 6px);
+}
+
+.stack-mark {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: 0;
+  border-left: 2px dashed var(--ink);
+  pointer-events: none;
+}
+
+.heat-sw.stack-seg { width: 0.875rem; height: 0.875rem; }
+.heat-sw.stack-mark-key { background: none; border: 0; border-left: 2px dashed var(--ink); border-radius: 0; }
+
+@media (max-width: 30rem) {
+  .dash-bars { grid-template-columns: minmax(0, 1fr); }
+  .dash-bars .hbar-value { margin-bottom: var(--sp-2); }
+}
+
+/* ---- Detail: matrix ---- */
+.dash-matrix-wrap { max-height: 32rem; overflow: auto; }
+.heat-table thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.heat-table td.heat-1 { background: var(--heat-1); }
+.heat-table td.heat-2 { background: var(--heat-2); }
+.heat-table td.heat-3 { background: var(--heat-3); color: var(--heat-ink); }
+.heat-table td.heat-4 { background: var(--heat-4); color: var(--heat-ink); }
+.heat-table td.is-developing { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.dash-dev { display: block; font-size: var(--text-xs); font-weight: var(--w-medium); }
+
+/* ---- Load hints beside a person picker ---- */
+.load-hints { margin-top: var(--sp-1); }
+.load-hints summary { cursor: pointer; color: var(--ink-2); }
+.load-hint-list { margin: var(--sp-1) 0 0 1.25rem; padding: 0; }
+.load-hint-list li { margin: 0.125rem 0; }
+.brief-chips { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+
+/* ---- Development page ---- */
+.dev-gained { background: var(--ok-soft); color: var(--ok); }
+.dev-timeline { display: grid; grid-template-columns: repeat(12, minmax(2.5rem, 1fr)); gap: 2px; min-width: 36rem; }
+.dev-timeline .dev-month { font-size: var(--text-xs); color: var(--ink-3); text-align: center; }
+.dev-item {
+  display: block;
+  padding: 0 var(--sp-1);
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--heat-2);
+  font-size: var(--text-xs);
+  line-height: 1.5rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dev-item.is-done { background: var(--ok-soft); color: var(--ok); }
+.dev-item.is-open { border: 1px dashed var(--info); background: var(--surface); }
+.dev-span-1 { grid-column-end: span 1; } .dev-span-2 { grid-column-end: span 2; }
+.dev-span-3 { grid-column-end: span 3; } .dev-span-4 { grid-column-end: span 4; }
+.dev-span-5 { grid-column-end: span 5; } .dev-span-6 { grid-column-end: span 6; }
+.dev-span-7 { grid-column-end: span 7; } .dev-span-8 { grid-column-end: span 8; }
+.dev-span-9 { grid-column-end: span 9; } .dev-span-10 { grid-column-end: span 10; }
+.dev-span-11 { grid-column-end: span 11; } .dev-span-12 { grid-column-end: span 12; }
+.dev-start-1 { grid-column-start: 1; } .dev-start-2 { grid-column-start: 2; }
+.dev-start-3 { grid-column-start: 3; } .dev-start-4 { grid-column-start: 4; }
+.dev-start-5 { grid-column-start: 5; } .dev-start-6 { grid-column-start: 6; }
+.dev-start-7 { grid-column-start: 7; } .dev-start-8 { grid-column-start: 8; }
+.dev-start-9 { grid-column-start: 9; } .dev-start-10 { grid-column-start: 10; }
+.dev-start-11 { grid-column-start: 11; } .dev-start-12 { grid-column-start: 12; }
+.heat-table td.is-gained { outline: 2px solid var(--ok); outline-offset: -3px; }
+
+/* ---- Print: one page, black on white, controls gone, table fallback shown ---- */
+@media print {
+  :root,
+  [data-theme] {
+    --heat-0: #FFFFFF;
+    --heat-1: #E0E0E0;
+    --heat-2: #B0B0B0;
+    --heat-3: #707070;
+    --heat-4: #303030;
+    --heat-over: #000000;
+    --heat-ink: #FFFFFF;
+  }
+
+  .dash { gap: 0.5rem; }
+  .dash-top { display: block; }
+  .dash-heat .heat-scroll,
+  .dash-heat .heat-legend,
+  .dash-scope,
+  .dash-detail,
+  .dash-filters { display: none !important; }
+  .dash-day,
+  .dash-loads,
+  .dash-print,
+  .dev-print { break-inside: avoid; }
+  .card { padding: 0.25rem 0; border: 0; box-shadow: none; }
+  .dash-chip { border: 1px solid #000000; border-left-width: 4px; background: #FFFFFF; }
+  .dash-who { display: inline-flex; margin-left: 0.5rem; }
+  .dash-class { display: block; }
+  .dash-load-bar { display: none; }
+  .dash-foot { font-size: 8pt; }
+  .heat-svg { min-width: 0; }
+}
+
+/* The brief beside a person picker: long fit wording wraps inside the column. */
+.person-brief .pill { white-space: normal; max-width: 100%; }

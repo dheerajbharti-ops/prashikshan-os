@@ -1,0 +1,13 @@
+<form method="get" class="row no-print" role="search">
+  <label class="visually-hidden" for="planner-q">Search activities</label>
+  <input class="input" type="search" id="planner-q" name="q" value="{{ q }}" placeholder="Search title, venue or resource person">
+  {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+  {% for key, value in keep.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <button type="submit" class="btn btn-quiet">Search</button>
+  {% if q or cat %}<a class="btn btn-quiet" href="?">Clear</a>{% endif %}
+</form>
+{% if chips %}
+<div class="chips" aria-label="Category">
+  {% for chip in chips %}<a class="chip {{ chip.token }}" href="?{{ chip.query }}" aria-pressed="{% if chip.pressed %}true{% else %}false{% endif %}">{{ chip.label }}</a>{% endfor %}
+</div>
+{% endif %}

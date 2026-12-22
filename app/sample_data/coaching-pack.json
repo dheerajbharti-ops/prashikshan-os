@@ -1,0 +1,1125 @@
+{
+  "schema": "training-os-datapack/1",
+  "branding": {
+    "product_name": "Prashikshan OS",
+    "short_name": "Prashikshan",
+    "tagline": "Exam-prep batches, timetables and faculty workload in one place.",
+    "theme": "ledger"
+  },
+  "terminology": {
+    "tier.instructor": "Teacher",
+    "batch": "Batch",
+    "period.t": "Lecture",
+    "period.d": "Worked examples",
+    "period.p": "Practice",
+    "period.e": "Test",
+    "syllabus": "Course plan",
+    "senior_instructor": "Batch mentor",
+    "assistant_instructor": "Assistant teacher"
+  },
+  "calendar": {
+    "period_minutes": 60,
+    "week_pattern": {
+      "mon": 4,
+      "tue": 4,
+      "wed": 4,
+      "thu": 4,
+      "fri": 4,
+      "sat": 6,
+      "sun": 4
+    },
+    "closed_day_rules": [],
+    "holidays": [
+      {
+        "date": "2027-01-26",
+        "name": "Republic Day"
+      },
+      {
+        "date": "2027-03-22",
+        "name": "Holi"
+      },
+      {
+        "date": "2027-08-15",
+        "name": "Independence Day"
+      }
+    ]
+  },
+  "thresholds": {
+    "overload_amber_pct": 85,
+    "overload_red_pct": 100,
+    "stale_days": 7,
+    "stale_escalate_hours": 48,
+    "default_prep_pct": 25,
+    "default_admin_periods": 4
+  },
+  "departments": [
+    {
+      "code": "ACAD",
+      "name": "Classroom programmes"
+    },
+    {
+      "code": "SUPP",
+      "name": "Student support"
+    }
+  ],
+  "venues": [
+    {
+      "name": "Room A"
+    },
+    {
+      "name": "Room B"
+    },
+    {
+      "name": "Test hall"
+    },
+    {
+      "name": "Library corner"
+    }
+  ],
+  "categories": [
+    {
+      "key": "lecture-series",
+      "label": "Lecture series",
+      "colour_token": "cat-1"
+    },
+    {
+      "key": "workshop",
+      "label": "Workshop",
+      "colour_token": "cat-2"
+    },
+    {
+      "key": "guest-talk",
+      "label": "Guest talk",
+      "colour_token": "cat-3"
+    },
+    {
+      "key": "practical-session",
+      "label": "Practical session",
+      "colour_token": "cat-4"
+    },
+    {
+      "key": "assessment",
+      "label": "Assessment",
+      "colour_token": "cat-5"
+    },
+    {
+      "key": "field-visit",
+      "label": "Field visit",
+      "colour_token": "cat-6"
+    },
+    {
+      "key": "orientation",
+      "label": "Orientation",
+      "colour_token": "cat-7"
+    },
+    {
+      "key": "staff-meeting",
+      "label": "Staff meeting",
+      "colour_token": "cat-8"
+    },
+    {
+      "key": "community-event",
+      "label": "Community event",
+      "colour_token": "cat-9"
+    }
+  ],
+  "phases": [
+    {
+      "key": "plan",
+      "label": "Plan",
+      "order": 1
+    },
+    {
+      "key": "arrange",
+      "label": "Arrange",
+      "order": 2
+    },
+    {
+      "key": "invite",
+      "label": "Invite",
+      "order": 3
+    },
+    {
+      "key": "get-ready",
+      "label": "Get ready",
+      "order": 4
+    },
+    {
+      "key": "on-the-day",
+      "label": "On the day",
+      "order": 5
+    },
+    {
+      "key": "close-out",
+      "label": "Close out",
+      "order": 6
+    }
+  ],
+  "checklist_templates": [
+    {
+      "name": "General event",
+      "category": "",
+      "items": [
+        {
+          "phase": "plan",
+          "text": "Agree the purpose, the audience and the date",
+          "order": 1
+        },
+        {
+          "phase": "plan",
+          "text": "Name one person who owns the event",
+          "order": 2
+        },
+        {
+          "phase": "arrange",
+          "text": "Book the room and check it is free on the day",
+          "order": 1
+        },
+        {
+          "phase": "arrange",
+          "text": "Confirm the speaker or teacher in writing",
+          "order": 2
+        },
+        {
+          "phase": "arrange",
+          "text": "Order any equipment, refreshments or transport",
+          "order": 3
+        },
+        {
+          "phase": "invite",
+          "text": "Send the invitation with time, place and what to bring",
+          "order": 1
+        },
+        {
+          "phase": "invite",
+          "text": "Collect replies and keep a list of who is coming",
+          "order": 2
+        },
+        {
+          "phase": "get-ready",
+          "text": "Test the projector, sound and seating in the room",
+          "order": 1
+        },
+        {
+          "phase": "get-ready",
+          "text": "Print the attendance sheet and any handouts",
+          "order": 2
+        },
+        {
+          "phase": "get-ready",
+          "text": "Send a reminder the day before",
+          "order": 3
+        },
+        {
+          "phase": "on-the-day",
+          "text": "Open the room early and welcome people",
+          "order": 1
+        },
+        {
+          "phase": "on-the-day",
+          "text": "Record attendance",
+          "order": 2
+        },
+        {
+          "phase": "close-out",
+          "text": "Thank the speaker and the helpers",
+          "order": 1
+        },
+        {
+          "phase": "close-out",
+          "text": "Collect feedback and note what to do better",
+          "order": 2
+        },
+        {
+          "phase": "close-out",
+          "text": "Return equipment and settle any bills",
+          "order": 3
+        }
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "code": "PHY",
+      "name": "Physics",
+      "parent": ""
+    },
+    {
+      "code": "CHE",
+      "name": "Chemistry",
+      "parent": ""
+    },
+    {
+      "code": "MTH",
+      "name": "Mathematics",
+      "parent": ""
+    },
+    {
+      "code": "BIO",
+      "name": "Biology",
+      "parent": ""
+    },
+    {
+      "code": "APT",
+      "name": "Test practice and study skills",
+      "parent": ""
+    },
+    {
+      "code": "PHY-MEC",
+      "name": "Mechanics",
+      "parent": "PHY"
+    },
+    {
+      "code": "CHE-PHY",
+      "name": "Physical chemistry",
+      "parent": "CHE"
+    },
+    {
+      "code": "CHE-ORG",
+      "name": "Organic chemistry",
+      "parent": "CHE"
+    }
+  ],
+  "catalogue": [
+    {
+      "group": "Physics",
+      "order": 1,
+      "topics": [
+        {
+          "title": "Laws of motion",
+          "sub_topics": [
+            "Free-body diagrams",
+            "Friction",
+            "Circular motion"
+          ],
+          "planned_hours": 6
+        },
+        {
+          "title": "Current electricity",
+          "sub_topics": [
+            "Ohm's law",
+            "Kirchhoff's rules"
+          ],
+          "planned_hours": 5
+        }
+      ]
+    },
+    {
+      "group": "Exam skills",
+      "order": 2,
+      "topics": [
+        {
+          "title": "Weekly test",
+          "sub_topics": [
+            "Time per question",
+            "When to skip"
+          ],
+          "planned_hours": 2
+        },
+        {
+          "title": "Error log review",
+          "planned_hours": 2
+        }
+      ]
+    }
+  ],
+  "group_mappings": [
+    {
+      "external_group": "trn-admins",
+      "tier": "super_admin",
+      "is_supervisor": false,
+      "is_coordinator": false
+    },
+    {
+      "external_group": "trn-coordinators",
+      "tier": "instructor",
+      "is_supervisor": false,
+      "is_coordinator": true
+    },
+    {
+      "external_group": "trn-instructors",
+      "tier": "instructor",
+      "is_supervisor": false,
+      "is_coordinator": false
+    },
+    {
+      "external_group": "trn-batch-a",
+      "tier": "student",
+      "is_supervisor": false,
+      "is_coordinator": false
+    },
+    {
+      "external_group": "trn-supervisors",
+      "tier": "instructor",
+      "is_supervisor": true,
+      "is_coordinator": false
+    }
+  ],
+  "courses": [
+    {
+      "code": "JEE11",
+      "title": "Engineering Entrance Foundation, Class 11",
+      "subtitle": "Physics, chemistry and maths for the entrance exams",
+      "track": "Engineering entrance",
+      "end_goals": [
+        "Solve one-step and two-step problems in mechanics",
+        "Balance equations and work with moles",
+        "Use functions and graphs without a calculator"
+      ],
+      "versions": [
+        {
+          "label": "2027",
+          "is_current": true,
+          "weeks": [
+            {
+              "number": 1,
+              "title": "Getting started",
+              "rows": [
+                {
+                  "day": 1,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "How the entrance exam works",
+                  "detail": "Paper pattern, marking and negative marks",
+                  "periods": [
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 1,
+                  "order": 2,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Sets, relations and functions",
+                  "detail": "Notation and the kinds of functions",
+                  "periods": [
+                    2,
+                    0,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 2,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "PHY-MEC",
+                  "topic": "Units and measurement",
+                  "detail": "SI units, errors and significant figures",
+                  "periods": [
+                    2,
+                    0,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 3,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "",
+                  "topic": "Some basic concepts",
+                  "detail": "Moles, molar mass and simple stoichiometry",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 4,
+                  "order": 1,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Trigonometric functions",
+                  "detail": "Radians, identities and graphs",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 5,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "PHY-MEC",
+                  "topic": "Motion in a straight line",
+                  "detail": "Speed, velocity and acceleration graphs",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Weekly test",
+                  "detail": "Mixed questions under exam timing",
+                  "periods": [
+                    0,
+                    0,
+                    0,
+                    2
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            },
+            {
+              "number": 2,
+              "title": "Building blocks",
+              "rows": [
+                {
+                  "day": 1,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "PHY-MEC",
+                  "topic": "Motion in a plane",
+                  "detail": "Vectors and projectile motion",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 2,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "",
+                  "topic": "Structure of the atom",
+                  "detail": "Shells, orbitals and quantum numbers",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 3,
+                  "order": 1,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Complex numbers",
+                  "detail": "Algebra of complex numbers and the Argand plane",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 4,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "PHY-MEC",
+                  "topic": "Laws of motion",
+                  "detail": "Free-body diagrams and friction",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 5,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "",
+                  "topic": "Classification of elements",
+                  "detail": "Periodic trends in plain words",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Weekly test",
+                  "detail": "Mixed questions under exam timing",
+                  "periods": [
+                    0,
+                    0,
+                    0,
+                    2
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            },
+            {
+              "number": 3,
+              "title": "Practice and review",
+              "rows": [
+                {
+                  "day": 1,
+                  "order": 1,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Linear inequalities",
+                  "detail": "Solving and showing them on a number line",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 2,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "PHY-MEC",
+                  "topic": "Work, energy and power",
+                  "detail": "Energy conservation problems",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 3,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "",
+                  "topic": "Chemical bonding",
+                  "detail": "Ionic and covalent bonds, shapes of molecules",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 4,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Doubt-clearing session",
+                  "detail": "Open questions from the first three weeks",
+                  "periods": [
+                    0,
+                    0,
+                    3,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 5,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Error log review",
+                  "detail": "Turning wrong answers into a revision list",
+                  "periods": [
+                    1,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Unit test",
+                  "detail": "Full-length paper on weeks 1 to 3",
+                  "periods": [
+                    0,
+                    0,
+                    0,
+                    4
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NEET12",
+      "title": "Medical Entrance Revision, Class 12",
+      "subtitle": "Biology, chemistry and physics revision with daily practice",
+      "track": "Medical entrance",
+      "end_goals": [
+        "Revise the Class 12 biology syllabus",
+        "Answer chemistry questions within time",
+        "Keep an error log and learn from it"
+      ],
+      "versions": [
+        {
+          "label": "2027",
+          "is_current": true,
+          "weeks": [
+            {
+              "number": 1,
+              "title": "Biology first",
+              "rows": [
+                {
+                  "day": 1,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Reproduction in organisms",
+                  "detail": "Key terms and diagrams",
+                  "periods": [
+                    2,
+                    0,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 2,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Genetics and inheritance",
+                  "detail": "Mendel's laws and pedigree charts",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 3,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "CHE-PHY",
+                  "topic": "Solutions",
+                  "detail": "Concentration terms and colligative properties",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 4,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "",
+                  "topic": "Electric charges and fields",
+                  "detail": "Coulomb's law and field lines",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 5,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Molecular basis of inheritance",
+                  "detail": "DNA, replication and protein synthesis",
+                  "periods": [
+                    2,
+                    1,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Weekly test",
+                  "detail": "Mixed questions under exam timing",
+                  "periods": [
+                    0,
+                    0,
+                    0,
+                    2
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            },
+            {
+              "number": 2,
+              "title": "Practice",
+              "rows": [
+                {
+                  "day": 1,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Human health and disease",
+                  "detail": "Common diseases and immunity",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 2,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "CHE-ORG",
+                  "topic": "Haloalkanes and haloarenes",
+                  "detail": "Naming and reactions",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 3,
+                  "order": 1,
+                  "domain": "PHY",
+                  "sub_domain": "",
+                  "topic": "Current electricity",
+                  "detail": "Ohm's law and circuits",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 4,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Ecosystems",
+                  "detail": "Food chains, energy flow and cycles",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 5,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Doubt-clearing session",
+                  "detail": "Open questions from both weeks",
+                  "periods": [
+                    0,
+                    0,
+                    3,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "APT",
+                  "sub_domain": "",
+                  "topic": "Unit test",
+                  "detail": "Full-length paper on weeks 1 and 2",
+                  "periods": [
+                    0,
+                    0,
+                    0,
+                    4
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BRD10",
+      "title": "Class 10 Board Booster",
+      "subtitle": "Weekend maths and science for the board exams",
+      "track": "School boards",
+      "end_goals": [
+        "Finish the maths syllabus with time to revise",
+        "Write science answers that earn full marks",
+        "Attempt two full sample papers"
+      ],
+      "versions": [
+        {
+          "label": "2027",
+          "is_current": true,
+          "weeks": [
+            {
+              "number": 1,
+              "title": "Maths",
+              "rows": [
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Quadratic equations",
+                  "detail": "Factorising and the formula",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 2,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Arithmetic progressions",
+                  "detail": "nth term and sums",
+                  "periods": [
+                    1,
+                    0,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 7,
+                  "order": 1,
+                  "domain": "MTH",
+                  "sub_domain": "",
+                  "topic": "Trigonometry",
+                  "detail": "Ratios, identities and heights",
+                  "periods": [
+                    1,
+                    0,
+                    1,
+                    1
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            },
+            {
+              "number": 2,
+              "title": "Science",
+              "rows": [
+                {
+                  "day": 6,
+                  "order": 1,
+                  "domain": "CHE",
+                  "sub_domain": "",
+                  "topic": "Chemical reactions and equations",
+                  "detail": "Balancing and types of reaction",
+                  "periods": [
+                    2,
+                    0,
+                    2,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 6,
+                  "order": 2,
+                  "domain": "PHY",
+                  "sub_domain": "",
+                  "topic": "Light: reflection and refraction",
+                  "detail": "Mirrors, lenses and ray diagrams",
+                  "periods": [
+                    1,
+                    0,
+                    1,
+                    0
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                },
+                {
+                  "day": 7,
+                  "order": 1,
+                  "domain": "BIO",
+                  "sub_domain": "",
+                  "topic": "Life processes",
+                  "detail": "Nutrition, respiration and transport",
+                  "periods": [
+                    1,
+                    0,
+                    1,
+                    1
+                  ],
+                  "change_status": "same",
+                  "certifications": "",
+                  "job_roles": "",
+                  "framework_items": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

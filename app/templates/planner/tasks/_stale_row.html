@@ -1,0 +1,8 @@
+<li>
+  <div class="list-main"><a class="list-title" href="{% url 'tasks:detail' a.task.code %}">{{ a.task.code }} {{ a.task.title }}</a>
+    <span class="list-meta">{{ a.task.assignee.name }}{% if a.away %} (away){% endif %} · stale since {{ a.raised_at|date:"j M" }}{% if a.escalated_at %} · escalated {{ a.escalated_at|date:"j M" }}{% endif %}</span></div>
+  <form method="post" action="{% url 'tasks:stale_reassign' a.pk %}" class="row"{% if first %} data-tour="task-stale"{% endif %}>{% csrf_token %}
+    <label class="visually-hidden" for="{{ a.form.to_user.id_for_label }}">Give it to</label>{{ a.form.to_user }}
+    <button type="submit" class="btn btn-quiet btn-sm">Reassign</button>
+  </form>
+</li>

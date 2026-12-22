@@ -1,0 +1,16 @@
+{% extends "bare.html" %}
+{% load org_tags %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<h1>You cannot open this page</h1>
+{% if needs %}
+<p>This screen needs the <strong>{{ needs }}</strong> role.{% if user.is_authenticated and user.tier %} You are signed in as {% role_marker user %}.{% endif %}</p>
+<p>If you need it, ask your administrator.</p>
+{% else %}
+<p>Your role does not include this screen. If you need it, ask your administrator.</p>
+{% endif %}
+<div class="form-actions">
+  <a class="btn btn-primary" href="{% url 'home' %}">Go to Home</a>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn">Sign out</button></form>{% endif %}
+</div>
+{% endblock %}

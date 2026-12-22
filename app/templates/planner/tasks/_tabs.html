@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Task views">
+  <a class="tab" href="{% url 'tasks:index' %}"{% if tab == "list" %} aria-current="true"{% endif %}>Tasks</a>
+  <a class="tab" href="{% url 'tasks:projects' %}"{% if tab == "projects" %} aria-current="true"{% endif %}>Projects</a>
+  <a class="tab" href="{% url 'tasks:approvals' %}"{% if tab == "approvals" %} aria-current="true"{% endif %}>Approvals</a>
+  {% if user.can_coordinate or user.can_supervise %}<a class="tab" href="{% url 'tasks:stale' %}"{% if tab == "stale" %} aria-current="true"{% endif %}>Stale</a>{% endif %}
+</nav>

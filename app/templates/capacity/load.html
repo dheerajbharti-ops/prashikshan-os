@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Load board{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}Load board{% endblock %}
+{% block subtitle %}<p class="muted">Week of {{ week|date:"d M Y" }} · {{ budget }} teaching periods open this week</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-quiet" href="?week={{ prev|date:'Y-m-d' }}">Previous week</a>
+{% if week != this_week %}<a class="btn btn-quiet" href="?week={{ this_week|date:'Y-m-d' }}">This week</a>{% endif %}
+<a class="btn btn-quiet" href="?week={{ next|date:'Y-m-d' }}">Next week</a>
+{% endblock %}
+{% block content %}
+{% if rows %}
+<div class="table-wrap" data-tour="load-board">
+  <table class="table">
+    <thead><tr><th scope="col">{% term "tier.instructor" %}</th><th scope="col">Load</th><th scope="col">Status</th><th scope="col">Availability</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'capacity:load_person' r.profile.user_id %}?week={{ week|date:'Y-m-d' }}">{{ r.profile.name }}</a></td>
+        <td>
+          <div class="bar {{ r.load.css }}"><span data-pct="{{ r.load.bar_pct }}"></span></div>
+          <span class="small muted">{{ r.load.load|floatformat:"-1" }} of {{ r.load.capacity }} periods ({{ r.load.pct }}%)</span>
+        </td>
+        <td><span class="pill {{ r.load.css }}">{{ r.load.word }}</span></td>
+        <td>{% for a in r.away %}<span class="pill is-muted">{{ a.label }} {{ a.start|date:"d M" }}{% if a.end != a.start %} to {{ a.end|date:"d M" }}{% endif %}</span> {% empty %}<span class="muted">{% term "leave.available" %}</span>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">Load is planned teaching periods plus preparation and admin time and assigned duties (planned hours of tasks and activities, in periods). High is above {{ site.overload_amber_pct }}% of capacity; Over is above {{ site.overload_red_pct }}%.</p>
+{% else %}
+{% include "partials/empty.html" with title="No {term:tier.instructor:plural_lower} yet" text="The load board shows each person's week once {term:tier.instructor:plural_lower} are added." %}
+{% endif %}
+{% endblock %}

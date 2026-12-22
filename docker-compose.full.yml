@@ -1,0 +1,221 @@
+# FULL edition overlay: adds single sign-on (Keycloak in front of your directory,
+# with group mapping in the app), chat (Mattermost) and the password vault
+# (Vaultwarden), their databases, their proxy sites and the app's sign-on settings.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
+#   (+ -f docker-compose.mock-ad.yml for the stand-in directory)
+#
+# scripts/install.sh --edition full does this for you (EDITION=full in .env).
+# Names: training., sso., chat. and vault. + BASE_DOMAIN.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-full-app-env: &full-app-env
+  EDITION: full
+  # Images built before the edition switch read OIDC_ENABLED; current ones derive
+  # sign-on from EDITION (FEATURE_SSO). Harmless either way.
+  OIDC_ENABLED: "1"
+  OIDC_RP_CLIENT_ID: training-app
+  OIDC_RP_CLIENT_SECRET: ${KC_APP_CLIENT_SECRET:?set KC_APP_CLIENT_SECRET}
+  OIDC_RP_SIGN_ALGO: RS256
+  OIDC_GROUPS_CLAIM: groups
+  SSO_RECHECK_MINUTES: ${SSO_RECHECK_MINUTES:-5}
+  # Browser-facing endpoints use the public name; server-to-server calls stay
+  # on the internal network (Keycloak issues the same issuer either way).
+  OIDC_OP_BASE_URL: ${SSO_URL:?set SSO_URL}/realms/training
+  OIDC_OP_INTERNAL_URL: http://sso:8080/realms/training
+  # Chat and vault: the addresses people open (the Home buttons use them while Settings,
+  # Links is blank) and the app's own access on the internal network, with which it makes each
+  # batch's private channel and vault collection (secrets only in the root-only .env).
+  CHAT_URL: ${CHAT_URL:?set CHAT_URL}
+  CHAT_TEAM: ${CHAT_TEAM:-training}
+  CHAT_API_URL: http://chat:8065
+  CHAT_BOT_TOKEN: ${CHAT_BOT_TOKEN:-}
+  VAULT_URL: ${VAULT_URL:?set VAULT_URL}
+  VAULT_API_URL: http://vault:80
+  VAULT_SYNC_EMAIL: ${VAULT_SYNC_EMAIL:-vault-sync@appliance.invalid}
+  VAULT_SYNC_PASSWORD: ${VAULT_SYNC_PASSWORD:?set VAULT_SYNC_PASSWORD}
+  SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-300}
+
+services:
+  proxy:
+    environment:
+      # Operator workstation(s) allowed to open the sign-on console and the vault admin page.
+      SSO_ADMIN_ALLOW_FROM: ${SSO_ADMIN_ALLOW_FROM:-127.0.0.1/32}
+    volumes:
+      # proxy/Caddyfile imports /etc/caddy/sites.d/*.caddy: the sso., chat. and vault. sites.
+      - ./proxy/full.caddy:/etc/caddy/sites.d/full.caddy:ro
+    networks:
+      backend:
+        aliases:
+          - training.${BASE_DOMAIN}
+          - chat.${BASE_DOMAIN}
+          - vault.${BASE_DOMAIN}
+          - sso.${BASE_DOMAIN}
+    depends_on:
+      sso:
+        condition: service_healthy
+      chat:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+
+  app:
+    environment:
+      <<: *full-app-env
+
+  app-jobs:
+    environment:
+      <<: *full-app-env
+
+  db:
+    environment:
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD}
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:?set CHAT_DB_PASSWORD}
+
+  sso:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_HOSTNAME: ${SSO_URL:?set SSO_URL}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-kcadmin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set KC_ADMIN_PASSWORD}
+      # Trusted for ldaps:// besides the system's own: the directory CA uploaded in Admin -> Directory
+      # sign-on, copied here by scripts/directory-ca.sh (root), which restarts sso when it changes.
+      KC_TRUSTSTORE_PATHS: /certs/directory-ca
+      # Values substituted into identity/realm.json at first import.
+      PRODUCT_NAME: ${PRODUCT_NAME:-Prashikshan OS}
+      APP_URL: ${APP_URL:?set APP_URL}
+      CHAT_URL: ${CHAT_URL:?set CHAT_URL}
+      KC_APP_CLIENT_SECRET: ${KC_APP_CLIENT_SECRET}
+      KC_CHAT_CLIENT_SECRET: ${KC_CHAT_CLIENT_SECRET:?set KC_CHAT_CLIENT_SECRET}
+      # Read by identity/sso-bootstrap.sh, which makes the vault's sign-on client.
+      VAULT_URL: ${VAULT_URL:?set VAULT_URL}
+      KC_VAULT_CLIENT_SECRET: ${KC_VAULT_CLIENT_SECRET:?set KC_VAULT_CLIENT_SECRET}
+      LDAP_URL: ${LDAP_URL:?set LDAP_URL}
+      LDAP_BIND_DN: ${LDAP_BIND_DN:?set LDAP_BIND_DN}
+      LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:?set LDAP_BIND_PASSWORD}
+      LDAP_USERS_DN: ${LDAP_USERS_DN:?set LDAP_USERS_DN}
+      LDAP_GROUPS_DN: ${LDAP_GROUPS_DN:?set LDAP_GROUPS_DN}
+      LDAP_CHAT_ID_ATTRIBUTE: ${LDAP_CHAT_ID_ATTRIBUTE:-uidNumber}
+    volumes:
+      - ./identity/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - certs:/certs:ro
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl; use bash's /dev/tcp against the management port.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  chat:
+    image: mattermost/mattermost-team-edition:10.11.26
+    restart: unless-stopped
+    logging: *logging
+    read_only: false
+    security_opt: ["no-new-privileges:true"]
+    env_file:
+      - ./chat/mattermost.env
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mattermost:${CHAT_DB_PASSWORD}@db:5432/mattermost?sslmode=disable&connect_timeout=10
+      MM_SERVICESETTINGS_SITEURL: ${CHAT_URL}
+      MM_GITLABSETTINGS_ENABLE: "true"
+      MM_GITLABSETTINGS_ID: chat
+      MM_GITLABSETTINGS_SECRET: ${KC_CHAT_CLIENT_SECRET}
+      MM_GITLABSETTINGS_SCOPE: ""
+      MM_GITLABSETTINGS_AUTHENDPOINT: ${SSO_URL}/realms/training/protocol/openid-connect/auth
+      MM_GITLABSETTINGS_TOKENENDPOINT: http://sso:8080/realms/training/protocol/openid-connect/token
+      MM_GITLABSETTINGS_USERAPIENDPOINT: http://sso:8080/realms/training/protocol/openid-connect/userinfo
+    volumes:
+      - chat_config:/mattermost/config
+      - chat_data:/mattermost/data
+      - chat_logs:/mattermost/logs
+      - chat_plugins:/mattermost/plugins
+      - chat_client_plugins:/mattermost/client/plugins
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+      sso:
+        condition: service_healthy
+    healthcheck:
+      # The image is distroless (no shell, no curl); use its own mmctl over
+      # the local-mode socket, which is reachable only inside the container.
+      test: ["CMD", "/mattermost/bin/mmctl", "system", "status", "--local"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  vault:
+    image: vaultwarden/server:1.37.5-alpine
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    env_file:
+      - ./vault/vaultwarden.env
+    environment:
+      DOMAIN: ${VAULT_URL:?set VAULT_URL}
+      ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN:?set VAULT_ADMIN_TOKEN}
+      # Single sign-on through the directory (client "vault" in the training realm). People
+      # still choose a master password the first time: it encrypts their vault, and the
+      # sign-on server never sees it. Invitation only: sign-up stays closed (vaultwarden.env)
+      # and sign-on creates no account either; it opens the account the training app invited
+      # under the person's directory e-mail address (SSO_SIGNUPS_MATCH_EMAIL). Password sign-in
+      # stays on for the app's own account (SSO_ONLY=false). The vault keeps its own session
+      # after sign-on (the sign-on server's 5-minute tokens are too short for it).
+      SSO_ENABLED: "true"
+      SSO_ONLY: "false"
+      SSO_SIGNUPS_ALLOWED: "false"
+      SSO_SIGNUPS_MATCH_EMAIL: "true"
+      SSO_AUTH_ONLY_NOT_SESSION: "true"
+      SSO_PKCE: "true"
+      SSO_AUTHORITY: ${SSO_URL:?set SSO_URL}/realms/training
+      SSO_CLIENT_ID: vault
+      SSO_CLIENT_SECRET: ${KC_VAULT_CLIENT_SECRET:?set KC_VAULT_CLIENT_SECRET}
+      # The vault reaches the sign-on server by its public name through the proxy, so it must
+      # trust the appliance's certificate: install.sh writes this file (data folder, certs/).
+      SSL_CERT_FILE: /certs/appliance-ca.pem
+      # Only the app's own vault account may create an organisation (the organisation's, at install).
+      ORG_CREATION_USERS: ${VAULT_SYNC_EMAIL:-vault-sync@appliance.invalid}
+    volumes:
+      - vault_data:/data
+      - certs:/certs:ro
+    networks: [backend]
+    # The image ships its own HEALTHCHECK (/healthcheck.sh -> /alive).
+
+volumes:
+  chat_config:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/chat/config"}
+  chat_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/chat/data"}
+  chat_logs:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/chat/logs"}
+  chat_plugins:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/chat/plugins"}
+  chat_client_plugins:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/chat/client-plugins"}
+  vault_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/vault"}

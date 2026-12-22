@@ -1,0 +1,13 @@
+# Prashikshan OS (full edition): watch the directory CA certificate the app stores
+# (<data root>/app/directory/ca/directory-ca.pem). Installed and enabled by scripts/install.sh.
+[Unit]
+Description=Prashikshan OS: watch for a directory CA certificate uploaded in the app
+
+[Path]
+PathChanged=@DATA@/app/directory/ca/directory-ca.pem
+Unit=prashikshan-directory-ca.service
+TriggerLimitIntervalSec=60
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=paths.target

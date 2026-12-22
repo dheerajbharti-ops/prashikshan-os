@@ -1,0 +1,2 @@
+username,display_name,title,department,supervisor,coordinator,sign_in,qualified_domains,max_periods_per_week,prep_pct,admin_periods_per_week,dev_periods_per_week
+# example: first.last,First Last,Senior teacher,OPS,no,no,local,D1;D2,24,25,4,2

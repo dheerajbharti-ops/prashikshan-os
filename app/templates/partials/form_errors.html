@@ -1,0 +1,2 @@
+{% comment %}Errors that belong to the whole form. Use: {% include "partials/form_errors.html" %}{% endcomment %}
+{% for error in form.non_field_errors %}<div class="banner is-danger" role="alert">{{ error }}</div>{% endfor %}

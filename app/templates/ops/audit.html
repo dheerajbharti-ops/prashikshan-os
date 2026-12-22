@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Audit{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>{% if user.is_super_admin %}<a class="back-link" href="{% url 'ops:index' %}">← Admin</a>{% endif %}<h1>Audit</h1><p class="muted">Who changed what, and when. Nothing here can be edited or removed.</p></div>
+  <div class="page-actions"><a class="btn btn-quiet" href="{% url 'ops:audit_export' %}{% if q %}?q={{ q|urlencode }}{% endif %}">Download as CSV</a></div>
+</div>
+{% endblock %}
+{% block content %}
+<form method="get" class="row" role="search">
+  <label class="visually-hidden" for="audit-q">Search the audit trail</label>
+  <input class="input" type="search" id="audit-q" name="q" value="{{ q }}" placeholder="Search a person, an action or a record">
+  <button type="submit" class="btn">Search</button>
+  {% if q %}<a class="btn btn-quiet" href="{% url 'ops:audit' %}">Clear</a>{% endif %}
+</form>
+{% if page_obj.object_list %}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Record</th></tr></thead>
+  <tbody>
+    {% for e in page_obj %}
+    <tr>
+      <td class="nowrap"><a href="{% url 'ops:audit_detail' e.pk %}">{{ e.created_at|date:"j M Y, H:i" }}</a></td>
+      <td>{% if e.actor %}{{ e.actor.name }}{% else %}<span class="muted">System</span>{% endif %}</td>
+      <td>{{ e.summary|default:e.action_text }}{% if e.summary and e.summary != e.action_text %}<div class="small muted">{{ e.action_text }}</div>{% endif %}</td>
+      <td class="small">{{ e.record_text|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+<p class="hint">{% time_zone_note %} The download keeps the system's own short codes for each action, for filtering in a spreadsheet.</p>
+<nav class="row" aria-label="Pages">
+  {% if page_obj.has_previous %}<a class="btn btn-quiet btn-sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Previous</a>{% endif %}
+  {% if page_obj.has_other_pages %}<span class="muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% endif %}
+  {% if page_obj.has_next %}<a class="btn btn-quiet btn-sm" href="?page={{ page_obj.next_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Next</a>{% endif %}
+</nav>
+{% elif q %}
+{% include "partials/empty.html" with title="Nothing matches" text="No audit entry matches that search. Try a person's name, or a word such as task or backup." %}
+{% else %}
+{% include "partials/empty.html" with title="Nothing recorded yet" text="Sign-ins and every change to records, settings and roles are listed here as they happen." %}
+{% endif %}
+{% endblock %}

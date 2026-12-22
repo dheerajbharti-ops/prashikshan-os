@@ -1,0 +1,13 @@
+{% load org_tags %}
+<section class="stack">
+  <div class="row is-spread"><div><h2>My tasks due soon</h2><p class="muted small">{{ count }} task{{ count|pluralize }} due in the next {{ days }} days</p></div><a class="btn btn-quiet btn-sm" href="{% url 'tasks:index' %}">All my tasks</a></div>
+  {% if detail %}
+  <ul class="list">
+    {% for t in tasks %}
+    <li><div class="list-main"><a class="list-title" href="{% url 'tasks:detail' t.code %}">{{ t.code }} {{ t.title }}</a>
+      <span class="list-meta">{% term "task.target_date" %} {{ t.target_date|date:"j M" }} · <span class="pill {{ t.pill }}">{{ t.status_text }}</span></span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'tasks:detail' t.code %}#update">Post update</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

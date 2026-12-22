@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{{ back }}">Cancel</a>{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit }}</button>
+    <a class="btn btn-quiet" href="{{ back }}">Cancel</a>
+  </div>
+</form>
+{% if delete_url %}
+<form method="post" action="{{ delete_url }}" class="row">{% csrf_token %}
+  <button type="submit" class="btn btn-danger" data-confirm="Remove this topic from the plan? {{ delete_note }}">Remove topic</button>
+</form>
+{% endif %}
+{% endblock %}

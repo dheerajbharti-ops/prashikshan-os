@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Projects{% endblock %}
+{% block heading %}Tasks{% endblock %}
+{% block subtitle %}<p>Projects group related tasks.</p>{% endblock %}
+{% block page_actions %}{% if can_edit %}<a class="btn btn-primary" href="{% url 'tasks:project_new' %}">New project</a>{% else %}{% locked "New project" "supervisor" %}{% endif %}{% endblock %}
+{% block content %}
+{% include "planner/tasks/_tabs.html" with tab="projects" %}
+{% if projects %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Project</th><th>{% term "department" %}</th><th>Status</th><th class="num">Open tasks</th></tr></thead>
+    <tbody>
+      {% for p in projects %}
+      <tr><td><a href="{% url 'tasks:project' p.pk %}"><strong>{{ p.name }}</strong></a></td><td>{{ p.department.name }}</td>
+        <td><span class="pill {% if p.status == 'active' %}is-info{% elif p.status == 'done' %}is-ok{% else %}is-muted{% endif %}">{{ p.get_status_display }}</span></td>
+        <td class="num">{{ p.open_tasks }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% if can_edit %}{% url 'tasks:project_new' as new_url %}{% endif %}
+{% include "partials/empty.html" with title="No projects yet" text="A project groups tasks that belong together, such as setting up a new lab." action_url=new_url action_label="New project" %}
+{% endif %}
+{% endblock %}

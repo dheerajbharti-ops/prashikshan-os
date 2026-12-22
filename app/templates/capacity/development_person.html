@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block title %}Development · {{ person.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+{% block back %}{% if everyone %}<a class="back-link" href="{% url 'capacity:development' %}?year={{ year }}">← Development {{ year }}</a>{% else %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endif %}{% endblock %}
+{% block heading %}{{ person.name }}: development {{ year }}{% endblock %}
+{% block subtitle %}<p class="muted">{{ row.done|floatformat:"-1" }} hours done of {{ row.planned|floatformat:"-1" }} planned · {{ row.completed }} of {{ row.items }} item{{ row.items|pluralize }} completed · {{ row.gained|length }} domain{{ row.gained|length|pluralize }} gained</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-quiet" href="?year={{ years.0 }}">← {{ years.0 }}</a>
+<a class="btn btn-quiet" href="?year={{ years.1 }}">{{ years.1 }} →</a>
+<a class="btn" href="{% url 'capacity:development_export' %}?year={{ year }}">Download (CSV)</a>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if row.none %}<div class="banner is-warn">No development item this year.</div>{% endif %}
+
+  <section class="card stack" aria-labelledby="dev-profile-title" data-tour="development-profile">
+    <h2 id="dev-profile-title">Capability profile</h2>
+    {% if profile %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Domain</th><th scope="col">At the start of {{ year }}</th><th scope="col">Now</th><th scope="col">Gained</th></tr></thead>
+      <tbody>{% for p in profile %}<tr{% if p.gained %} class="dev-gained"{% endif %}><td>{{ p.name }}</td><td>{% if p.at_start %}Qualified{% else %}<span class="muted">Not yet</span>{% endif %}</td><td>{% if p.now %}Qualified{% else %}<span class="muted">Removed</span>{% endif %}</td><td>{% if p.gained %}<strong>Gained {{ p.gained.0|date:"j M Y" }}</strong>{% if p.gained.1 %} after {{ p.gained.1 }} {{ p.gained.2 }}{% endif %}{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">No qualified domains recorded.</p>{% endif %}
+    {% if row.developing %}<p>Developing towards: {% for d in row.developing %}<span class="tag">{{ d }}</span> {% endfor %}</p>{% endif %}
+    {% if history_from %}<p class="muted small">History of qualified domains kept since {{ history_from|date:"j M Y" }}.</p>{% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="dev-timeline-title">
+    <h2 id="dev-timeline-title">Development items, {{ year }}</h2>
+    {% if timeline %}
+    <div class="heat-scroll"><div class="dev-timeline" role="list">
+      {% for m in months %}<span class="dev-month" aria-hidden="true">{{ m }}</span>{% endfor %}
+      {% for i in timeline %}<span role="listitem" class="dev-item {{ i.css }} dev-start-{{ i.col }} dev-span-{{ i.span }}" title="{{ i.code }} {{ i.title }}: {{ i.start_date|date:'j M' }} to {{ i.target_date|date:'j M' }}, {{ i.outcome }}">{{ i.title }} · {{ i.outcome }}</span>{% endfor %}
+    </div></div>
+    <ul class="list">{% for i in timeline %}
+      <li><div class="list-main"><span class="list-title"><a href="{% url 'tasks:detail' i.code %}">{{ i.code }} {{ i.title }}</a> <span class="pill {% if i.finished %}is-ok{% elif i.outcome == 'Overdue' %}is-warn{% else %}is-info{% endif %}">{{ i.outcome }}</span></span>
+        <span class="list-meta">{{ i.start_date|date:"j M" }} to {{ i.target_date|date:"j M Y" }}{% if i.domain %} · {{ i.domain }}{% endif %} · {% if i.hours is not None %}{{ i.planned_year|floatformat:"-1" }} h planned this year, {{ i.done_year|floatformat:"-1" }} done{% else %}no planned hours{% endif %}</span></div></li>
+    {% endfor %}</ul>
+    {% else %}<p class="muted">No development items this year.</p>{% endif %}
+  </section>
+
+  <section class="card stack no-print" aria-labelledby="dev-days-title">
+    <h2 id="dev-days-title">Development days, {{ year }}</h2>
+    <div class="heat-scroll" data-heatmap>
+      <svg class="heat-svg" viewBox="0 0 {{ grid_width }} {{ grid_height }}" role="group" aria-label="Development days {{ year }}, one square per day">
+        <defs><pattern id="heat-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="heat-hatch-bg"></rect><line x1="0" y1="0" x2="0" y2="4" class="heat-hatch-line"></line></pattern></defs>
+        {% for x, label in month_labels %}<text x="{{ x }}" y="10" class="heat-label">{{ label }}</text>{% endfor %}
+        {% for y, label in weekdays %}<text x="0" y="{{ y }}" class="heat-label">{{ label }}</text>{% endfor %}
+        {% for c in cells %}<g><title>{{ c.date|date:"D j M" }}: {{ c.periods|floatformat:"-1" }} development periods</title><rect x="{{ c.x }}" y="{{ c.y }}" width="{{ cell }}" height="{{ cell }}" class="{{ c.css }}"/></g>{% endfor %}
+      </svg>
+    </div>
+    <p class="muted small">Darker squares: more of the day's periods planned for development items.</p>
+  </section>
+
+  <section class="card stack" aria-labelledby="dev-domain-title">
+    <h2 id="dev-domain-title">Hours by domain, {{ year }}</h2>
+    {% if by_domain %}
+    <div class="hbar-chart">{% for d in by_domain %}<div class="hbar-row"><span class="hbar-label">{{ d.domain }}</span><span class="hbar" role="img" aria-label="{{ d.domain }}: {{ d.planned }} planned, {{ d.done }} done"><span data-pct="{{ d.pct }}"></span></span><span class="hbar-value">{{ d.done|floatformat:"-1" }} done of {{ d.planned|floatformat:"-1" }} h</span></div>{% endfor %}</div>
+    {% else %}<p class="muted">No hours planned.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

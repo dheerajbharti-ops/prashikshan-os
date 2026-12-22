@@ -1,0 +1,7 @@
+username,display_name,title,department,supervisor,coordinator,sign_in,qualified_domains,max_periods_per_week,prep_pct,admin_periods_per_week,dev_periods_per_week
+asha.verma,Asha Verma,Senior teacher,ACAD,yes,no,,SCI;SST,24,25,4,
+ravi.nair,Ravi Nair,Teacher,ACAD,no,no,,SCI;HIN,26,,,
+leela.fernandes,Leela Fernandes,Teacher,ACAD,no,yes,,ENG;SST,26,30,3,
+omar.siddiqui,Omar Siddiqui,Teacher,ACAD,no,no,,ENG;MAT,24,,,
+priya.menon,Priya Menon,Maths teacher,ACAD,no,no,,MAT;CSC,24,20,4,
+daniel.dsouza,Daniel D'Souza,Student support lead,SUPP,no,no,,LSK,16,,8,

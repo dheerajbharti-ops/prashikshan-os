@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Leave and availability{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}Leave and availability{% endblock %}
+{% block subtitle %}<p class="muted">Current and future entries{% if everyone and not mine %} for everyone{% endif %}.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'capacity:leave_new' %}" data-tour="leave-new">Record leave</a>{% endblock %}
+{% block content %}
+<div class="stack">
+  {% if everyone %}
+  <div class="chips" role="group" aria-label="Show">
+    <a class="chip" aria-pressed="{% if mine %}false{% else %}true{% endif %}" href="{% url 'capacity:leave' %}">Everyone</a>
+    <a class="chip" aria-pressed="{% if mine %}true{% else %}false{% endif %}" href="?mine=1">Only mine</a>
+  </div>
+  {% endif %}
+  {% if entries %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Person</th><th scope="col">Dates</th><th scope="col">Status</th><th scope="col">Cover</th><th scope="col"><span class="visually-hidden">Change</span></th></tr></thead>
+    <tbody>{% for e in entries %}<tr>
+      <td>{{ e.user.name }}</td>
+      <td class="nowrap">{{ e.start|date:"d M Y" }}{% if e.end != e.start %} to {{ e.end|date:"d M Y" }}{% endif %}</td>
+      <td><span class="pill {% if e.is_away %}is-warn{% else %}is-ok{% endif %}">{{ e.status_label }}</span></td>
+      <td>{% if e.recommended_cover %}{{ e.recommended_cover.name }}{% else %}<span class="muted">None</span>{% endif %}</td>
+      <td class="right"><a class="btn btn-sm btn-quiet" href="{% url 'capacity:leave_edit' e.pk %}">Change</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% url 'capacity:leave_new' as new_url %}
+  {% include "partials/empty.html" with title="No leave recorded" text="Record time away here so assignments and tasks can be covered." action_url=new_url action_label="Record leave" %}
+  {% endif %}
+</div>
+{% endblock %}

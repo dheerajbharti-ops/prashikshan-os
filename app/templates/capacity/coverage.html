@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Coverage{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}Coverage{% endblock %}
+{% block subtitle %}<p class="muted">{% if unit == "hours" %}Hours{% else %}Periods{% endif %} per domain {% if chosen %}in {{ chosen }}{% else %}across current {% term "batch" "plural_lower" %}{% endif %}. Select a bar to see its topics.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <div class="row is-spread">
+    <div class="chips" role="group" aria-label="Unit">
+      <a class="chip" aria-pressed="{% if unit == 'periods' %}true{% else %}false{% endif %}" href="?unit=periods{% if chosen %}&amp;batch={{ chosen|urlencode }}{% endif %}">Periods</a>
+      <a class="chip" aria-pressed="{% if unit == 'hours' %}true{% else %}false{% endif %}" href="?unit=hours{% if chosen %}&amp;batch={{ chosen|urlencode }}{% endif %}">Hours</a>
+    </div>
+    {% if batch_choices|length > 1 %}
+    <form method="get" class="row">
+      <input type="hidden" name="unit" value="{{ unit }}">
+      <label for="cov-batch" class="visually-hidden">{% term "batch" %}</label>
+      <select id="cov-batch" name="batch">
+        <option value="">All current {% term "batch" "plural_lower" %}</option>
+        {% for b in batch_choices %}<option value="{{ b.code }}"{% if b.code == chosen %} selected{% endif %}>{{ b.code }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm">Show</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if bars %}
+  <div class="hbar-chart">
+    {% for bar in bars %}
+    <div class="hbar-row">
+      <span class="hbar-label">{% if bar.has_subs %}<a href="?unit={{ unit }}{% if chosen %}&amp;batch={{ chosen|urlencode }}{% endif %}{% if not bar.expanded %}&amp;domain={{ bar.domain.pk }}{% endif %}" aria-expanded="{% if bar.expanded %}true{% else %}false{% endif %}">{{ bar.domain.name }}</a>{% else %}{{ bar.domain.name }}{% endif %}</span>
+      <a class="hbar" href="{{ bar.url }}" aria-label="{{ bar.domain.name }}: {{ bar.value }} {{ unit }}. Open topics"><span data-pct="{{ bar.pct }}"></span></a>
+      <span class="hbar-value">{{ bar.value }} {{ unit }}</span>
+    </div>
+    {% for sub in bar.subs %}
+    <div class="hbar-row">
+      <span class="hbar-label small">&nbsp;&nbsp;{{ sub.domain.name }}</span>
+      <a class="hbar" href="{{ sub.url }}" aria-label="{{ sub.domain.name }}: {{ sub.value }} {{ unit }}. Open topics"><span data-pct="{{ sub.pct }}"></span></a>
+      <span class="hbar-value">{{ sub.value }} {{ unit }}</span>
+    </div>
+    {% endfor %}
+    {% endfor %}
+  </div>
+  <p class="muted small">Select a domain name to show its sub-domains.</p>
+  {% else %}
+  {% url 'batches:index' as batches_url %}
+  {% include "partials/empty.html" with title="Nothing to chart yet" text="Coverage adds up the syllabus periods of current {term:batch:plural_lower} by domain." action_url=batches_url action_label="Go to {term:batch:plural}" %}
+  {% endif %}
+</div>
+{% endblock %}

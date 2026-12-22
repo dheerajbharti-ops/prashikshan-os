@@ -1,0 +1,8 @@
+{% load org_tags %}{% comment %}Empty screen: what it is for and the first action.
+Words an organisation may rename are written {term:batch} and filled in here.
+Use: {% include "partials/empty.html" with title="No activities yet" text="..." action_url=url action_label="Add activity" %}{% endcomment %}
+<div class="empty">
+  <h2>{{ title|resolve_terms }}</h2>
+  {% if text %}<p>{{ text|resolve_terms }}</p>{% endif %}
+  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label|resolve_terms }}</a>{% endif %}
+</div>

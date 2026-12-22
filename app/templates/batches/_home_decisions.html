@@ -1,0 +1,25 @@
+{% load org_tags %}<section class="stack" data-tour="home-decisions" id="home-decisions">
+  <div class="row is-spread">
+    <div><h2>Waiting for my decision</h2><p class="muted small">{{ count }} waiting: {% if go_live %}{{ go_live|length }} go-live{% endif %}{% if go_live and changes %}, {% endif %}{% if changes %}{{ changes|length }} training-plan change{{ changes|length|pluralize }}{% endif %}</p></div>
+    {% if not detail %}
+    {% if count == 1 %}
+    {% for b in go_live %}<a class="btn btn-quiet btn-sm" href="{% url 'batches:detail' b.code %}#go-live">Decide</a>{% endfor %}
+    {% for c, step in changes %}<a class="btn btn-quiet btn-sm" href="{% url 'batches:detail' c.batch.code %}#plan-changes">Decide</a>{% endfor %}
+    {% else %}
+    <a class="btn btn-quiet btn-sm" href="{% url 'home' %}?detail=1#home-decisions">Show them</a>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if detail %}
+  <ul class="list">
+    {% for b in go_live %}
+    <li><div class="list-main"><span class="list-title">{{ b.code }}</span><span class="list-meta">Go-live: sent for approval{% if not b.course_leads.all %}; no {% term "course_lead" "lower" %} named, so approving is an override{% endif %}</span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'batches:detail' b.code %}#go-live">Decide</a></li>
+    {% endfor %}
+    {% for c, step in changes %}
+    <li><div class="list-main"><span class="list-title">{{ c.batch.code }}: {{ c.title }}</span><span class="list-meta">Training-plan change: {% if step == "recommend" %}to recommend{% else %}to approve{% endif %}</span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'batches:detail' c.batch.code %}#plan-changes">Decide</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Courses{% endblock %}
+{% block heading %}Courses{% endblock %}
+{% block subtitle %}<p>Every course with its weeks, topics and periods.</p>{% endblock %}
+{% block page_actions %}
+{% if can_edit %}
+<a class="btn btn-quiet" href="{% url 'ingest:kind' 'syllabus' %}">Import a syllabus</a>
+<a class="btn btn-primary" href="{% url 'courses:course_new' %}">Add course</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+{% if cards %}
+<div class="grid-3">
+  {% for card in cards %}
+  <article class="card stack is-tight" data-reveal>
+    <h2><a href="{% url 'courses:detail' card.course.code %}"{% if forloop.first %} data-tour="course-first"{% endif %}>{{ card.course.title }}</a></h2>
+    <p class="muted">{{ card.course.code }}{% if card.version %} · version {{ card.version.label }}{% endif %}{% if card.course.track %} · {{ card.course.track }}{% endif %}</p>
+    <p><strong>{{ card.weeks }} week{{ card.weeks|pluralize }}</strong>, {{ card.totals.total }} periods</p>
+    <p class="small muted">{% term "period.t" %} {{ card.totals.t }} · {% term "period.d" %} {{ card.totals.d }} · {% term "period.p" %} {{ card.totals.p }} · {% term "period.e" %} {{ card.totals.e }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+  {% if can_edit %}
+    {% url 'ingest:kind' 'syllabus' as import_url %}
+    {% include "partials/empty.html" with title="No courses yet" text="Courses hold the week-by-week plan of what is taught. Import a syllabus from a spreadsheet, or load the sample data from the data pack page." action_url=import_url action_label="Import a syllabus" %}
+  {% else %}
+    {% include "partials/empty.html" with title="No courses yet" text="Courses hold the week-by-week plan of what is taught. They appear here once the administrator adds them." %}
+  {% endif %}
+{% endif %}
+{% endblock %}

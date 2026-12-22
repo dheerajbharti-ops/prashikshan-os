@@ -1,0 +1,100 @@
+# Prashikshan OS front door.
+# Standalone edition: one name, training.<BASE_DOMAIN>.
+# Full edition: docker-compose.full.yml mounts full.caddy into /etc/caddy/sites.d/,
+# which adds sso., chat. and vault. (the import in the front door finds nothing in standalone).
+#
+# Certificate (Admin -> Certificate, or scripts/apply-certificate.sh; kept in .env):
+#   TLS_MODE=builtin       the built-in certificate (default): Caddy's own local authority,
+#                          whose root lives in the data folder (proxy/data/caddy/pki) and is
+#                          kept across reinstalls, updates, restores and edition switches.
+#                          Port 80 shows the "Trust this server" helper page for training.
+#   TLS_MODE=organisation  your organisation's certificate, /certs/fullchain.pem and
+#                          /certs/privkey.pem (folder certs/ of the data root).
+#   TLS_MODE=http          plain HTTP, standalone edition only (private networks; no HTTPS).
+# TLS_CERT_ARGS is what the tls directive gets: "internal" or the two file names.
+# The front door for the mode is one of proxy/front/*.caddy (mounted at /etc/caddy/front/).
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	ocsp_stapling off
+	servers {
+		protocols h1 h2
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+(tls_and_headers) {
+	tls {$TLS_CERT_ARGS:internal}
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		?X-Frame-Options "SAMEORIGIN"
+		-Server
+		-X-Powered-By
+	}
+}
+
+# The training application: 4 MB for everything except the Super Admin's update upload,
+# which carries a whole update package. 2100MiB is a little above the app's own limit
+# (UPDATE_MAX_BYTES, 2 GiB, plus the checksum and signature files), which is the real
+# check. Only one of the two rules matches a request.
+#
+# While an update is applied (scripts/update.sh writes certs/public/update/maintenance.on), every
+# request gets the "being updated" page instead (503, refreshes itself, no script).
+(training_app) {
+	@maintenance file {
+		root /certs/public/update
+		try_files /maintenance.on
+	}
+	handle @maintenance {
+		root * /certs/public/update
+		header {
+			Content-Security-Policy "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			Cache-Control "no-store"
+			Retry-After "30"
+		}
+		handle /_update/maintenance.css {
+			rewrite * /maintenance.css
+			file_server
+		}
+		handle {
+			rewrite * /index.html
+			file_server {
+				status 503
+			}
+		}
+	}
+	handle {
+		@update_upload path /admin-console/updates/upload/
+		@other_paths not path /admin-console/updates/upload/
+		request_body @other_paths {
+			max_size 4MB
+		}
+		request_body @update_upload {
+			max_size 2100MiB
+		}
+		# Right after an update, a roll back or a restart the app may need a few seconds before
+		# it answers: wait for it (up to 30 s) instead of answering 502. Only failed connections
+		# are retried, so a request is never sent to the app twice.
+		reverse_proxy app:8000 {
+			lb_try_duration 30s
+			lb_try_interval 500ms
+		}
+	}
+}
+
+# HTTPS for training. plus the full edition's sites; or plain HTTP (standalone only).
+import /etc/caddy/front/{$TLS_MODE:builtin}.caddy
+
+# Health probe for the container only (port not published).
+http://:8088 {
+	respond /healthz "ok" 200
+}

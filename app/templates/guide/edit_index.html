@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Edit help{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div><a class="back-link" href="{% url 'guide:index' %}">← Help</a><h1>Edit help</h1><p class="muted">The help pages each role reads. Changes show at once.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{% url 'guide:edit_new' %}">Add topic</a></div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if not any %}
+  <div class="empty"><h2>No help pages yet</h2><p>Load the standard help pages and tours, then change the words to suit your organisation.</p></div>
+  {% endif %}
+  {% for g in groups %}{% if g.topics %}
+  <section class="stack">
+    <h2>For {{ g.plural }}</h2>
+    <ul class="list">
+      {% for t in g.topics %}
+      <li><div class="list-main"><span class="list-title">{{ t.title|resolve_terms }}</span><span class="list-meta">{{ t.slug }}</span></div>
+        <a class="btn btn-sm" href="{% url 'guide:edit_topic' t.pk %}" aria-label="Edit {{ t.title|resolve_terms }}">Edit</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}{% endfor %}
+  <form method="post" action="{% url 'guide:seed' %}" data-confirm="Load the standard help? Standard topics you have edited go back to their original words. Topics you added yourself are kept." data-confirm-yes="Load standard help">{% csrf_token %}
+    <button type="submit" class="btn btn-sm">Load the standard help</button>
+  </form>
+</div>
+{% endblock %}

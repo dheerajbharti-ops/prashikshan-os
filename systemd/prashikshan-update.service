@@ -1,0 +1,31 @@
+# Prashikshan OS: apply an update (or a roll back) requested in Admin -> Updates.
+# Installed by scripts/install.sh (@ROOT@ and @DATA@ are filled in there). Started only by
+# prashikshan-update.path. It runs one fixed command; the script reads the request file itself
+# (bundle name and SHA-256, or the version to go back to), as the app's user, and checks the bundle
+# again before changing anything.
+[Unit]
+Description=Prashikshan OS: apply an update requested in Admin -> Updates
+After=docker.service
+Requires=docker.service
+# At most five runs in ten minutes, whatever the app writes.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart="@ROOT@/scripts/update.sh" --from-app
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+# Sandboxing that costs the script nothing (it needs docker, its own folders and setpriv only).
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+TimeoutStartSec=3600

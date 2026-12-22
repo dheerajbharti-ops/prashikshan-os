@@ -1,0 +1,16 @@
+{% comment %}The brief beside a person picker (capacity.development.person_brief): load that week,
+capability, and how they fit the work's domain. Fetched again by dashboard.js when the picker
+changes; without script the page shows it for the person chosen when it was loaded.{% endcomment %}
+{% if brief %}
+<div class="person-brief small" data-person-brief>
+  <p class="hint"><strong>{{ brief.load_text }}</strong> <span class="pill {{ brief.load.css }}">{{ brief.load.word }}</span>
+    {% if brief.fit %}<span class="pill {{ brief.fit.1 }}">{{ brief.fit.0 }}</span>{% endif %}</p>
+  <p class="hint">Qualified: {% for d in brief.qualified %}<span class="tag">{{ d }}</span> {% empty %}none recorded{% endfor %}
+    {% if brief.developing %}· Developing: {% for d in brief.developing %}<span class="tag">{{ d.domain }}</span> {% endfor %}{% endif %}
+    · Development {{ brief.year }}: {{ brief.done|floatformat:"-1" }} h done, {{ brief.completed }} item{{ brief.completed|pluralize }} completed
+    {% if brief.gained %}· Gained: {% for g in brief.gained %}<span class="tag dev-gained">{{ g.0 }} {{ g.1|date:"j M" }}</span> {% endfor %}{% endif %}
+    · <a href="{% url 'capacity:development_person' brief.user_id %}">Development page</a></p>
+</div>
+{% else %}
+<p class="hint muted" data-person-brief>Choose a person to see their load and capability.</p>
+{% endif %}

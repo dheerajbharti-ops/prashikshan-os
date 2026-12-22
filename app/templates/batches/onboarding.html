@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Onboarding · {{ batch.code }}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'batches:detail' batch.code %}">← {{ batch.code }}</a>{% endblock %}
+{% block heading %}Onboarding · {{ batch.code }}{% endblock %}
+{% block subtitle %}<p class="muted">{% if systems %}Lists and steps for {% for s in systems %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ s }}{% endfor %}.{% feature "sso" %} This app does not change the directory itself.{% endfeature %}{% else %}Everything needed to get this {% term "batch" "lower" %}'s {% term "tier.student" "plural_lower" %} signed in for the first time.{% endif %}</p>{% endblock %}
+{% block page_actions %}<button type="button" class="btn btn-quiet" data-print>Print steps</button>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if not is_live %}<div class="banner is-info">This {% term "batch" "lower" %} is not live yet. You can prepare everything now; hand it out once it goes live.</div>{% endif %}
+  {% if not members %}<div class="banner is-warn">There are no {% term "tier.student" "plural_lower" %} in this {% term "batch" "lower" %} yet, so there is nothing to prepare. <a href="{% url 'batches:detail' batch.code %}#students">Add {% term "tier.student" "plural_lower" %}</a></div>{% endif %}
+
+  <ol class="stack">
+    {% if systems %}
+    <li class="card stack">
+      <h2>Check the names</h2>
+      {% if form %}
+      <form method="post" class="form" novalidate>{% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+        <div class="form-actions"><button type="submit" class="btn">Save names</button></div>
+      </form>
+      {% else %}
+      <dl class="kv">{% feature "sso" %}<dt>Directory group</dt><dd>{{ names.external_group }}</dd>{% endfeature %}{% feature "vault" %}<dt>Vault collection</dt><dd>{{ names.vault_collection }}</dd>{% endfeature %}{% feature "chat" %}<dt>Chat channel</dt><dd>{{ names.chat_channel }}</dd>{% endfeature %}</dl>
+      {% endif %}
+    </li>
+    {% endif %}
+
+    {% feature "!sso" %}
+    <li class="card stack" data-tour="onboarding-slips">
+      <h2>First sign-in slips</h2>
+      <p>Each {% term "tier.student" "lower" %} gets a printed slip: their user name, a temporary password that works once, the address and three steps. They choose their own password the first time they sign in.</p>
+      <p>{% if members %}<strong>{{ not_signed_in }} of {{ members }}</strong> {% term "tier.student" "plural_lower" %} {{ not_signed_in|pluralize:"has,have" }} not signed in yet.{% else %}<span class="muted">Add {% term "tier.student" "plural_lower" %} first.</span>{% endif %}</p>
+      {% if user.is_super_admin %}
+      {% if not_signed_in %}<p><a class="btn btn-primary" href="{% url 'ops:slips' %}?batch={{ batch.code|urlencode }}">Make first sign-in slips</a></p>{% endif %}
+      {% else %}
+      <p class="hint">Only the {% term "tier.super_admin" %} can make slips, because a slip is a way into someone's account. Ask them to open this page.</p>
+      {% endif %}
+    </li>
+    {% endfeature %}
+
+    {% feature "sso" %}
+    <li class="card stack">
+      <h2>Directory group (for the directory administrator)</h2>
+      <p><a class="btn" href="{% url 'batches:onboarding_export' batch.code 'directory' %}">Download directory group list</a> <span class="muted small">{{ members }} {% term "tier.student" "plural_lower" %}</span></p>
+      <ol>
+        <li>Create a group named <strong>{{ names.external_group }}</strong> in the directory, if it does not exist.</li>
+        <li>Make sure every username in the list has an account. Create any that are missing and send the new person their first-time sign-in details the usual way.</li>
+        <li>Add every username in the list to the group.</li>
+        <li>Make sure the group is one that the sign-in service maps to the {% term "tier.student" %} role (Admin, then Group mapping). Ask the {% term "tier.super_admin" %} if unsure.</li>
+        <li>Reply to the {% term "senior_instructor" "lower" %} when done.</li>
+      </ol>
+    </li>
+    {% endfeature %}
+
+    {% if syncs %}
+    <li class="card stack" id="setup" data-tour="onboarding-setup">
+      <h2>{% feature "chat" %}Chat channel{% feature "vault" %} and vault collection{% endfeature %}{% else %}Vault collection{% endfeature %}: set up by this app</h2>
+      <p>This app makes {% feature "chat" %}the private chat channel <strong>{{ names.chat_channel }}</strong>{% feature "vault" %} and {% endfeature %}{% endfeature %}{% feature "vault" %}the vault collection <strong>{{ names.vault_collection }}</strong>{% endfeature %} and puts this {% term "batch" "lower" %}'s {% term "tier.student" "plural_lower" %}, {% term "senior_instructor" "lower" %} and {% term "assistant_instructor" "lower" %} in, every few minutes while the {% term "batch" "lower" %} is live. Someone who has not yet signed in {% feature "chat" %}to chat{% feature "vault" %} or the vault{% endfeature %}{% else %}to the vault{% endfeature %} cannot be added yet: they are listed below and added after their first sign-in.</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">System</th><th scope="col">Last run</th><th scope="col">Result</th><th scope="col">Pending</th></tr></thead>
+        <tbody>
+        {% for system, record in syncs.items %}
+          <tr>
+            <th scope="row">{% if system == "chat" %}Chat{% else %}Password vault{% endif %}</th>
+            <td>{% if record and record.ran_at %}{{ record.ran_at|date:"j M Y, H:i" }}{% else %}<span class="muted">Not yet</span>{% endif %}</td>
+            <td>{% if record and record.ran_at %}<span class="pill {% if record.ok %}is-ok{% else %}is-warn{% endif %}">{% if record.ok %}Done{% else %}Needs a look{% endif %}</span> {{ record.message }}{% else %}<span class="muted">{% if is_live %}Runs within a few minutes.{% else %}Runs once the {% term "batch" "lower" %} is live, or now with Set up now.{% endif %}</span>{% endif %}</td>
+            <td>{% if record and record.pending %}{{ record.pending|length }}{% else %}0{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% for system, record in syncs.items %}{% if record and record.pending %}
+      <details>
+        <summary>Pending in {% if system == "chat" %}chat{% else %}the vault{% endif %}: {{ record.pending|length }}</summary>
+        <ul>{% for p in record.pending %}<li>{{ p.name }} ({{ p.username }}): {{ p.reason }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}{% endfor %}
+      {% if can_sync %}
+      <form method="post" action="{% url 'batches:onboarding_sync' batch.code %}">{% csrf_token %}
+        <button type="submit" class="btn btn-primary">Set up now</button>
+        <span class="hint">Makes the {% feature "chat" %}channel{% feature "vault" %} and collection{% endfeature %}{% else %}collection{% endfeature %} if missing and adds everyone who can be added. Safe to press again.</span>
+      </form>
+      {% endif %}
+    </li>
+    {% endif %}
+
+    <li class="card stack" id="lab" data-tour="onboarding-lab">
+      <h2>{% term "lab" %} access</h2>
+      <p>Each {% term "tier.student" "lower" %} opens the {% term "lab" "lower" %} with one large button on Home{% feature "vault" %}; the vault's browser add-on fills in their {% term "lab" "lower" %} sign-in{% endfeature %}. Work down this checklist.</p>
+      <ul class="list">
+        {% for step in lab.steps %}
+        <li><div class="list-main"><span class="list-title">{% if step.key == "address" %}The {% term "lab" "lower" %} address is set{% elif step.key == "accounts" %}Every {% term "tier.student" "lower" %} has a {% term "lab" "lower" %} user name{% elif step.key == "collection" %}The vault collection is made{% else %}The {% term "lab" "lower" %} sign-ins are in the collection{% endif %}</span>
+          <span class="list-meta">{% if step.detail %}{{ step.detail }}{% elif step.key == "address" and lab.site_default %}{{ lab.site_default }} (from Settings){% endif %}</span></div>
+          <span class="pill {% if step.done %}is-ok{% else %}is-warn{% endif %}">{% if step.done %}Done{% else %}To do{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% if lab.can_edit %}
+      <form method="post" action="{% url 'batches:onboarding_lab' batch.code %}" class="form" novalidate>{% csrf_token %}
+        <input type="hidden" name="action" value="address">
+        <div class="field"><label for="lab-url">{% term "lab" %} address for this {% term "batch" "lower" %}</label>
+          <input type="url" id="lab-url" name="lab_url" value="{{ batch.lab_url }}" maxlength="300" placeholder="https://lab.example.org/" autocomplete="off">
+          <p class="hint">Leave empty to use the address in Settings, Links{% if lab.site_default %} ({{ lab.site_default }}){% endif %}.</p></div>
+        <div class="form-actions"><button type="submit" class="btn">Save address</button></div>
+      </form>
+      {% endif %}
+      {% if lab.students %}
+      <form method="post" action="{% url 'batches:onboarding_lab' batch.code %}" class="stack" novalidate autocomplete="off">{% csrf_token %}
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">{% term "tier.student" %}</th><th scope="col">{% term "lab" %} user name</th>{% if lab.vault %}<th scope="col">{% term "lab" %} password</th><th scope="col">Vault</th>{% endif %}</tr></thead>
+          <tbody>{% for e in lab.students %}<tr>
+            <td>{{ e.display_name|default:e.username }}<br><span class="muted small">{{ e.username }}</span></td>
+            <td>{% if lab.can_edit %}<label class="visually-hidden" for="lab-{{ e.pk }}">{% term "lab" %} user name of {{ e.username }}</label><input type="text" id="lab-{{ e.pk }}" name="lab-{{ e.pk }}" value="{{ e.lab_username }}" maxlength="150" autocomplete="off" autocapitalize="off" spellcheck="false">{% else %}{{ e.lab_username|default:"-" }}{% endif %}</td>
+            {% if lab.vault %}
+            <td>{% if lab.can_edit and e.lab_username %}<label class="visually-hidden" for="pw-{{ e.pk }}">{% term "lab" %} password of {{ e.username }}</label><input type="password" id="pw-{{ e.pk }}" name="pw-{{ e.pk }}" maxlength="200" autocomplete="new-password">{% else %}<span class="muted">-</span>{% endif %}</td>
+            <td>{% if not e.lab_username %}<span class="muted">No user name yet</span>{% elif e.lab_vault_at %}<span class="pill is-ok">In the vault</span>{% else %}<span class="pill is-warn">Not yet</span>{% endif %}{% if e.vault_pending %}<br><span class="muted small">has not opened the vault yet</span>{% endif %}</td>
+            {% endif %}
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% if lab.can_edit %}
+        <div class="row">
+          <button type="submit" name="action" value="names" class="btn">Save user names</button>
+          {% if lab.vault %}
+          <button type="submit" name="action" value="vault" class="btn btn-primary">Put the typed sign-ins in the vault</button>
+          <button type="submit" name="action" value="file" class="btn btn-quiet">Make a vault import file instead</button>
+          {% endif %}
+        </div>
+        <p class="hint">{% if lab.vault %}Passwords are used once and not kept by this app: they go straight to the vault, or into the one file you download. {% endif %}You can also import the user names in the {% term "tier.student" "plural_lower" %} list (column <strong>lab_username</strong>).</p>
+        {% endif %}
+      </form>
+      {% if lab.vault and lab.can_edit %}
+      <details>
+        <summary>If the vault does not take them: use the import file</summary>
+        <ol>
+          <li>Select <strong>Make a vault import file instead</strong>. A file named <strong>{{ batch.code }}-lab-vault-import.csv</strong> downloads. It holds passwords in plain text: use it once and delete it.</li>
+          <li>Open the vault{% if links.vault_url %} at <strong>{{ links.vault_url }}</strong>{% endif %}, sign in, then select <strong>Tools</strong> (or the organisation's <strong>Admin Console</strong>), then <strong>Import data</strong>.</li>
+          <li>Choose the organisation <strong>{{ vault_org }}</strong>, the collection <strong>{{ names.vault_collection }}</strong>, and the file format <strong>Bitwarden (csv)</strong>.</li>
+          <li>Choose the file and select <strong>Import data</strong>. Then delete the file from this computer, including the Downloads folder and the recycle bin.</li>
+        </ol>
+      </details>
+      {% endif %}
+      {% else %}
+      <p class="muted">Add {% term "tier.student" "plural_lower" %} first.</p>
+      {% endif %}
+      {% feature "vault" %}<div class="banner is-info">Everyone in the {% term "batch" "lower" %} can read every item in its collection. Give each {% term "tier.student" "lower" %} their own {% term "lab" "lower" %} account with only the rights they need, and change the passwords when the {% term "batch" "lower" %} closes.</div>{% endfeature %}
+    </li>
+
+    {% feature "vault" %}
+    <li class="card stack">
+      <h2>Password vault: {% term "lab" "lower" %} sign-in details</h2>
+      <p>The vault's organisation is <strong>{{ vault_org }}</strong>; this {% term "batch" "lower" %}'s collection in it is <strong>{{ names.vault_collection }}</strong>. {% term "tier.student" "plural" %} can read it; the {% term "senior_instructor" "lower" %} and {% term "assistant_instructor" "lower" %} can add and change items in it; the {% term "tier.super_admin" %} and {% term "flag.coordinator" "plural_lower" %} manage the whole organisation.</p>
+      <h3>For the {% term "flag.coordinator" "lower" %} (or the {% term "senior_instructor" "lower" %})</h3>
+      <ol>
+        <li>Open the vault{% if links.vault_url %} at <strong>{{ links.vault_url }}</strong>{% endif %}, type your directory e-mail address and select <strong>Use single sign-on</strong>. Sign in with your directory account.</li>
+        <li>The first time only: choose a master password and select <strong>Create account</strong>. It unlocks your vault and nobody can reset it, so keep it safe. Untick <strong>Check known data breaches</strong>: that check needs the internet. If the vault says you need an invitation, wait a few minutes (this app sends it) or press Set up now above.</li>
+        <li>Open the organisation <strong>{{ vault_org }}</strong>, then the collection <strong>{{ names.vault_collection }}</strong>, then <strong>New item, Login</strong>. Add the {% term "lab" "lower" %} sign-in details: one item per {% term "tier.student" "lower" %} named after them, or one shared item. Put the {% term "lab" "lower" %} address in the item's address field so the browser add-on can fill it in.</li>
+        <li>Store these details only in the vault: never in this app{% feature "chat" %}, chat{% endfeature %} or email. Everyone in the {% term "batch" "lower" %} can read every item in its collection.</li>
+        <li>When the {% term "batch" "lower" %} closes, change the {% term "lab" "lower" %} passwords. People marked as left lose access to the collection at the next run.</li>
+      </ol>
+      <h3>For each {% term "tier.student" "lower" %}</h3>
+      <ol>
+        <li>Sign in to this app once, so that it knows your directory e-mail address and can invite you.</li>
+        <li>Select <strong>Password vault</strong> on Home, type your directory e-mail address and select <strong>Use single sign-on</strong>.</li>
+        <li>The first time only: choose a master password (12 characters or more), untick <strong>Check known data breaches</strong> and select <strong>Create account</strong>. Write the master password down somewhere safe: nobody can reset it.</li>
+        <li>Within a few minutes the collection <strong>{{ names.vault_collection }}</strong> appears under <strong>{{ vault_org }}</strong>. Open an item to see or copy your {% term "lab" "lower" %} sign-in.</li>
+        <li>On a lab computer, the browser's vault add-on (installed by IT from the <a href="{% url 'downloads:index' %}">Downloads</a> page) fills in the {% term "lab" "lower" %} sign-in: in the add-on choose self-hosted, server address {% if links.vault_url %}<strong>{{ links.vault_url }}</strong>{% else %}the vault's address{% endif %}, then Use single sign-on.</li>
+      </ol>
+      <p><a class="btn btn-quiet" href="{% url 'batches:onboarding_export' batch.code 'vault' %}">Download vault collection sheet</a> <span class="muted small">for your records</span></p>
+    </li>
+    {% endfeature %}
+
+    {% feature "chat" %}
+    <li class="card stack">
+      <h2>Chat channel</h2>
+      <p>Everyone joins the organisation's chat team on their first chat sign-in. This {% term "batch" "lower" %}'s private channel is <strong>{{ names.chat_channel }}</strong>; this app adds its people as above and posts a short welcome when it makes the channel.</p>
+      <h3>For each {% term "tier.student" "lower" %} (and {% term "tier.instructor" "lower" %})</h3>
+      <ol>
+        <li>Select <strong>Chat</strong> on Home.</li>
+        <li>Select <strong>Sign in with your directory account</strong> (the button has a small fox logo: that is chat's connector to the directory). If you are already signed in to this app, no password is asked.</li>
+        <li>You arrive in the team. The channel <strong>{{ names.chat_channel }}</strong> appears under Channels within a few minutes of your first sign-in.</li>
+      </ol>
+      <p><a class="btn btn-quiet" href="{% url 'batches:onboarding_export' batch.code 'chat' %}">Download chat channel list</a> <span class="muted small">for your records</span></p>
+    </li>
+    {% endfeature %}
+
+    <li class="card stack">
+      <h2>Tell the {% term "tier.student" "plural_lower" %}</h2>
+      {% feature "!sso" %}<p>Hand each {% term "tier.student" "lower" %} their slip and give them this address: <strong>{{ address }}</strong></p>{% endfeature %}
+      <p>{% feature "sso" %}Once the steps above are done, {% term "tier.student" "plural_lower" %} sign in here and see{% else %}After signing in they see{% endfeature %} {% if buttons|length > 1 %}{% if buttons|length == 2 %}two{% else %}three{% endif %} large buttons ({% for b in buttons %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ b }}{% endfor %}){% else %}one large button ({{ buttons.0 }}){% endif %}, a short first-time guide and their timetable.</p>
+      {% feature "!vault" %}<p>Sign-in details for the {% term "lab" "lower" %} are not kept in this app. Hand them out the way you normally do, for example in the first class.</p>{% endfeature %}
+      {% if buttons_unset %}<div class="banner is-warn">{% if buttons|length > 1 %}Some of the {% term "tier.student" "lower" %} links are not set ({{ buttons_unset|join:", " }}), so those buttons will be hidden.{% else %}The {{ buttons.0 }} address is not set, so that button will be hidden.{% endif %} The {% term "tier.super_admin" %} sets {{ buttons|length|pluralize:"it,them" }} in Admin, then Settings.</div>{% endif %}
+    </li>
+  </ol>
+</div>
+{% endblock %}

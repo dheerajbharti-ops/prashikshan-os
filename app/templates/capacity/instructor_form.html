@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Edit {{ person.name }}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:instructors' %}">← {% term "tier.instructor" "plural" %}</a>{% endblock %}
+{% block heading %}{{ person.name }}{% endblock %}
+{% block subtitle %}<p class="muted">What this person can teach and how much.</p>{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}
+  {% if field.name == "qualified_domains" %}
+  <fieldset class="field">
+    <legend>{{ field.label }}</legend>
+    {% for box in field %}<label class="checkbox">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}
+    <p class="hint">{{ field.help_text }}</p>
+    {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </fieldset>
+  {% else %}{% include "partials/field.html" with field=field %}{% endif %}
+  {% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save profile</button>
+    <a class="btn btn-quiet" href="{% url 'capacity:instructors' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

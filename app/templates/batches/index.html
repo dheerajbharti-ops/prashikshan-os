@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{% term "batch" "plural" %}{% endblock %}
+{% block heading %}{% term "batch" "plural" %}{% endblock %}
+{% block page_actions %}{% if can_create %}<a class="btn btn-primary" href="{% url 'batches:new' %}" data-tour="batch-new">New {% term "batch" "lower" %}</a>{% else %}{% locked "New {term:batch:lower}" "supervisor" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="stack">
+  {% if batches %}
+  <div class="table-wrap" data-tour="batch-list"><table class="table">
+    <thead><tr><th scope="col">{% term "batch" %}</th><th scope="col">Course</th><th scope="col">Dates</th><th scope="col">{% term "senior_instructor" %}</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for b in batches %}<tr>
+      <td><a href="{% url 'batches:detail' b.code %}"><strong>{{ b.code }}</strong></a></td>
+      <td>{{ b.course_version.course.title }}</td>
+      <td class="nowrap">{{ b.start_date|date:"d M Y" }} to {{ b.end_date|date:"d M Y" }}</td>
+      <td>{% if b.senior_instructor %}{{ b.senior_instructor.name }}{% else %}<span class="muted">Not set</span>{% endif %}</td>
+      <td><span class="pill {{ b.status_class }}">{{ b.get_status_display }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% url 'batches:new' as new_url %}
+  {% if can_create %}
+  {% include "partials/empty.html" with title="No {term:batch:plural_lower} yet" text="Each {term:batch:lower} is one run of a course with its dates, {term:tier.instructor:plural_lower} and {term:tier.student:plural_lower}." action_url=new_url action_label="New {term:batch:lower}" %}
+  {% else %}
+  {% include "partials/empty.html" with title="No {term:batch:plural_lower} for you yet" text="{term:batch:plural} you lead or assist appear here." %}
+  {% endif %}
+  {% endif %}
+  <p>{% if show_closed %}<a href="{% url 'batches:index' %}">Hide closed {% term "batch" "plural_lower" %}</a>{% else %}<a href="?closed=1">Show closed {% term "batch" "plural_lower" %}</a>{% endif %}</p>
+</div>
+{% endblock %}

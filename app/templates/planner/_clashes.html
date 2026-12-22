@@ -1,0 +1,10 @@
+{% if clashes %}
+<div class="banner is-warn" role="status">
+  <div>
+    <strong>Possible clash.</strong> {{ lead|default:"This overlaps with:" }}
+    <ul>
+      {% for c in clashes %}<li><a href="{% url 'planner:activity' c.activity.pk %}">{{ c.activity.title }}</a> ({{ c.activity.start_date|date:"j M" }}{% if c.activity.start_time %}, {{ c.activity.start_time|time:"H:i" }}{% endif %}): {{ c.reasons|join:" and " }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,6 @@
+{% comment %}The "Show detail" switch (config/switches.py). Needs `on` (bool); optional `tour` (data-tour key)
+and `keep_name`/`keep_value` for one query value to carry over (for example a filter).{% endcomment %}
+<form method="get" class="chips detail-switch no-print" role="group" aria-label="Show on this page"{% if tour %} data-tour="{{ tour }}"{% endif %}>
+  {% if keep_name and keep_value %}<input type="hidden" name="{{ keep_name }}" value="{{ keep_value }}">{% endif %}
+  <button type="submit" class="chip" name="detail" value="{% if on %}0{% else %}1{% endif %}" aria-pressed="{% if on %}true{% else %}false{% endif %}">Show detail</button>
+</form>

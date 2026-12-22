@@ -1,0 +1,13 @@
+{% load static %}{% if offer %}
+<dialog class="dialog" id="tour-offer" data-open-on-load data-static aria-labelledby="tour-offer-title" data-ack-url="{{ ack_all_url }}">
+  <h2 id="tour-offer-title">Show me around (about 2 minutes)</h2>
+  <p>A short tour of the {{ offer.label }} basics. It points at each thing to click, one step at a time. You can replay it any time from Help.</p>
+  <label class="checkbox"><input type="checkbox" data-tour-never> <span>I've understood, don't show this again</span></label>
+  <div class="dialog-actions">
+    <button type="button" class="btn btn-quiet" data-dialog-close data-tour-offer="later">Later</button>
+    <button type="button" class="btn btn-primary" data-tour-start="#tour-offer-steps" data-tour-ack-url="{{ ack_flow_url }}" data-tour-offer="start">Start</button>
+  </div>
+</dialog>
+{{ offer.steps|json_script:"tour-offer-steps" }}
+<script src="{% static 'guide/guide.js' %}" defer></script>
+{% endif %}

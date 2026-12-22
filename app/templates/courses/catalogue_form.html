@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block back %}<a class="back-link" href="{{ back }}">← {% term "catalogue" %}</a>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block subtitle %}{% if topic and not full %}<p>You may change the planned hours and who teaches this topic, because your {% term "batch" "lower" %} teaches it. The rest is changed by {% term "flag.supervisor" "a" %}.</p>{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  {% if topic and topic.reference %}<p class="hint">Reference: {{ topic.reference }}{% if topic.reference_hours is not None %}, about {{ topic.reference_hours|floatformat:"-1" }} hours{% endif %}. Shown for comparison only.</p>{% endif %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit }}</button>
+    <a class="btn btn-quiet" href="{{ back }}">Cancel</a>
+  </div>
+</form>
+{% if delete_url %}
+<form method="post" action="{{ delete_url }}" class="row">{% csrf_token %}
+  <button type="submit" class="btn btn-danger" data-confirm="Remove this from the catalogue? {{ delete_note }}">Remove</button>
+</form>
+{% endif %}
+{% endblock %}

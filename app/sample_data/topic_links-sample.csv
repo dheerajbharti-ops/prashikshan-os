@@ -1,0 +1,7 @@
+row id,course,version,week,row order,row title,currently linked to,suggested topic,confidence,catalogue topic
+201,SCI07,2026,1,2,Working in a lab group,,Working in a lab group,high,Working in a lab group
+203,SCI07,2026,1,4,"Lab equipment and safe handling",,Using a microscope,check,Using a microscope
+205,SCI07,2026,2,1,"Heat and temperature",,,none,
+208,SCI07,2026,2,4,Separating mixtures,Separating mixtures,Separating mixtures,high,Separating mixtures
+212,SCI07,2026,3,2,Lab hygiene,Unseen passages,Writing a lab report,check,Writing a lab report
+215,SCI07,2026,3,5,Science quiz day,Light and shadows,,none,-

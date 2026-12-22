@@ -1,0 +1,15 @@
+{% comment %}The file picker and the paste box. Both are optional on their own; one is needed.{% endcomment %}
+{% with f=form.file t=form.text %}
+<div class="field{% if f.errors %} has-error{% endif %}">
+  <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+  {{ f }}
+  <p class="hint" id="{{ f.id_for_label }}_helptext">{{ f.help_text }}</p>
+  {% for error in f.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
+<div class="field{% if t.errors %} has-error{% endif %}">
+  <label for="{{ t.id_for_label }}">{{ t.label }}</label>
+  {{ t }}
+  <p class="hint" id="{{ t.id_for_label }}_helptext">{{ t.help_text }}</p>
+  {% for error in t.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
+{% endwith %}

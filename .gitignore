@@ -1,0 +1,43 @@
+# Secrets and settings of a running appliance
+.env
+.env.*
+!.env.example
+*.pem
+!release-keys/*.pem
+*.key
+*.p12
+*.pfx
+
+# Data, backups and packages
+/data/
+/srv/
+/backups/
+/dist/
+*.tar
+*.tar.gz
+*.sql
+*.sql.gz
+*.sqlite3
+media/
+staticfiles/
+
+# Python and editors
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs, local databases, build output
+*.log
+*.db
+node_modules/
+/certs/
+/release/
+app/BUILD_STAMP
+app/NOTICE
+app/LICENSE
+/.data/

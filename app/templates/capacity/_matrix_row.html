@@ -1,0 +1,16 @@
+{% comment %}One topic of the assignments page. Needs `item` and `editable`.{% endcomment %}
+<tr id="row-{{ item.slot.row_id }}">
+  <td>
+    <strong>{{ item.slot.topic }}</strong>
+    <div class="small muted">{{ item.slot.date|date:"D d M" }}</div>
+    {% if item.issue %}<div class="small"><span class="pill {{ item.issue.pill_class }}">{{ item.issue.level_word }}</span> {{ item.issue.short }}</div>{% endif %}
+  </td>
+  <td class="num">{{ item.slot.periods }}</td>
+  {% if editable %}
+  <td>{% include "capacity/_person_select.html" with name="main" label="Main {term:tier.instructor:lower}" current=item.slot.main_id %}</td>
+  <td>{% include "capacity/_person_select.html" with name="standby" label="Standby {term:tier.instructor:lower}" current=item.slot.standby_id %}</td>
+  {% else %}
+  <td>{% if item.main %}{{ item.main.name }}{% else %}<span class="muted">Nobody yet</span>{% endif %}</td>
+  <td>{% if item.standby %}{{ item.standby.name }}{% else %}<span class="muted">Nobody yet</span>{% endif %}</td>
+  {% endif %}
+</tr>

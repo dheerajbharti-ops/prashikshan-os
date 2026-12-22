@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block heading %}Admin{% endblock %}
+{% block subtitle %}<p>Everything that sets up and looks after {{ site.product_name }}.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if not setup.done %}{% include "ops/_setup_strip.html" %}{% endif %}
+  <ul class="list">
+    {% for a in areas %}
+    <li>
+      <div class="list-main"><span class="list-title">{{ a.title }}</span><span class="list-meta">{{ a.text }}</span></div>
+      <a class="btn btn-sm" href="{{ a.url }}" data-tour="{{ a.tour }}" aria-label="Open {{ a.title }}">Open</a>
+    </li>
+    {% endfor %}
+    <li><div class="list-main"><span class="list-title">Certificate</span><span class="list-meta">The certificate browsers see: the built-in one, your organisation's, or none.</span></div><a class="btn btn-sm" href="{% url 'ops:certificate' %}" data-tour="admin-certificate" aria-label="Open Certificate">Open</a></li>
+    <li><div class="list-main"><span class="list-title">Updates</span><span class="list-meta">Check an update package and see how to apply it.</span></div><a class="btn btn-sm" href="{% url 'ops:updates' %}" data-tour="admin-updates" aria-label="Open Updates">Open</a></li>
+    {% if features.vault or features.chat %}<li><div class="list-main"><span class="list-title">Downloads</span><span class="list-meta">The vault add-on, chat app and IT policy files for closed-network PCs.</span></div><a class="btn btn-sm" href="{% url 'downloads:index' %}" data-tour="admin-downloads" aria-label="Open Downloads">Open</a></li>{% endif %}
+  </ul>
+  <p class="small"><a href="{% url 'guide:about' %}">About {{ site.product_name }}</a></p>
+</div>
+{% endblock %}

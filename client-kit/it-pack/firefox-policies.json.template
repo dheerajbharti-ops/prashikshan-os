@@ -1,0 +1,29 @@
+{
+  "policies": {
+    "Certificates": {
+      "ImportEnterpriseRoots": true
+    },
+    "ExtensionSettings": {
+      "@@FIREFOX_ID@@": {
+        "installation_mode": "force_installed",
+        "install_url": "@@FIREFOX_XPI_URL@@"
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "@@FIREFOX_ID@@": {
+          "environment": {
+            "base": "@@VAULT_URL@@"
+          }
+        }
+      }
+    },
+    "Bookmarks": [
+      {
+        "Title": "@@PRODUCT@@",
+        "URL": "@@APP_URL@@",
+        "Placement": "toolbar"
+      }
+    ]
+  }
+}

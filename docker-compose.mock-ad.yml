@@ -1,0 +1,42 @@
+# Override: adds a stand-in Active Directory (Samba AD DC) with invented
+# users and groups, for demonstrations and tests only. FULL edition only: it
+# extends the sso service, which exists only with docker-compose.full.yml.
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml -f docker-compose.mock-ad.yml up -d
+# Pair it with the LDAP_* values marked "mock" in .env.example.
+# The mock directory allows plain LDAP on the internal network only; a real
+# directory must use LDAPS (see identity/README.md).
+
+services:
+  mock-ad:
+    image: prashikshan/mock-ad:${APP_VERSION:-dev}
+    build:
+      context: ./identity/mock-ad
+    restart: unless-stopped
+    hostname: dc1
+    domainname: mockad.test
+    environment:
+      MOCK_AD_REALM: MOCKAD.TEST
+      MOCK_AD_DOMAIN: MOCKAD
+      MOCK_AD_ADMIN_PASSWORD: ${MOCK_AD_ADMIN_PASSWORD:?set MOCK_AD_ADMIN_PASSWORD}
+      MOCK_AD_USER_PASSWORD: ${MOCK_AD_USER_PASSWORD:?set MOCK_AD_USER_PASSWORD}
+      MOCK_AD_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:?set LDAP_BIND_PASSWORD}
+    volumes:
+      - mock_ad_data:/var/lib/samba
+    networks:
+      backend:
+        aliases: [dc1.mockad.test]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/389"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  sso:
+    depends_on:
+      mock-ad:
+        condition: service_healthy
+
+volumes:
+  mock_ad_data:
+    driver_opts: {type: none, o: bind, device: "${DATA_ROOT:-/srv/data}/mock-ad"}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% if project %}Edit project{% else %}New project{% endif %}{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% if project %}{% url 'tasks:project' project.pk %}{% else %}{% url 'tasks:projects' %}{% endif %}">← {% if project %}{{ project.name }}{% else %}Projects{% endif %}</a>
+  <h1>{% if project %}Edit project{% else %}New project{% endif %}</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save project</button>
+    <a class="btn btn-quiet" href="{% url 'tasks:projects' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

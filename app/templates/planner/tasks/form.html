@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}New task{% else %}Edit {{ task.code }}{% endif %}{% endblock %}
+{% load static %}{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% if task %}{% url 'tasks:detail' task.code %}{% elif from_activity %}{% url 'planner:activity' from_activity.pk %}{% else %}{% url 'tasks:index' %}{% endif %}">← {% if task %}{{ task.code }}{% elif from_activity %}{{ from_activity.title }}{% else %}Tasks{% endif %}</a>
+  <h1>{% if creating %}New task{% else %}Edit task{% endif %}</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% include "partials/field.html" with field=form.title %}
+  {% include "partials/field.html" with field=form.description %}
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.department %}
+    {% if form.assignee %}<div>{% include "partials/field.html" with field=form.assignee %}{% if load_hints %}<div id="assignee-brief">{% include "capacity/_person_brief.html" with brief=load_hints.brief %}</div><button type="submit" name="refresh" value="1" class="btn btn-quiet btn-sm" formnovalidate>Refresh the brief</button>{% endif %}{% include "capacity/_load_hints.html" with hints=load_hints %}</div>{% endif %}
+  </div>
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.target_date %}
+    {% include "partials/field.html" with field=form.priority %}
+  </div>
+  {% if form.planned_hours %}{% include "partials/field.html" with field=form.planned_hours %}{% endif %}
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.development %}
+    {% include "partials/field.html" with field=form.target_domain %}
+  </div>
+  {% include "partials/field.html" with field=form.activity %}
+  {% include "partials/field.html" with field=form.project %}
+  {% include "partials/field.html" with field=form.tag_text %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{% if creating %}Create task{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-quiet" href="{% if task %}{% url 'tasks:detail' task.code %}{% elif from_activity %}{% url 'planner:activity' from_activity.pk %}{% else %}{% url 'tasks:index' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

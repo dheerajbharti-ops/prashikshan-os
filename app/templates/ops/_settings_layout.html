@@ -1,0 +1,35 @@
+{% comment %}Settings, Home and menu: which Home sections and menu items each role sees, and the
+menu's order. Visibility only: nothing here opens or shuts a page.{% endcomment %}{% load org_tags %}
+<div class="stack is-loose" data-tour="settings-layout">
+  <div class="banner is-info"><span>This only hides things from view. A hidden menu item's pages stay open to everyone allowed to use them, and nothing here gives anyone more access.</span></div>
+  <section class="stack">
+    <h2>Menu</h2>
+    <p class="muted">Untick an item to take it out of a role's menu. Home, and Admin for the {% term "tier.super_admin" %}, always stay. Change the numbers to change the order.</p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Position</th>{% for tier, name in form.tiers %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in form.nav_rows %}
+        <tr><th scope="row">{{ row.label }}</th>
+          <td><label class="visually-hidden" for="{{ row.position_field.id_for_label }}">{{ row.position_field.label }}</label>{{ row.position_field }}{% for error in row.position_field.errors %}<p class="error">{{ error }}</p>{% endfor %}</td>
+          {% for tier, name in form.tiers %}<td>{% for cell in row.cells %}{% if cell.tier == tier %}{% if cell.field %}<label class="checkbox">{{ cell.field }}<span class="visually-hidden">{{ cell.field.label }}</span></label>{% else %}<span class="muted small">Always</span>{% endif %}{% endif %}{% endfor %}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">An empty cell means that role never has this item.</p>
+  </section>
+  <section class="stack">
+    <h2>Home</h2>
+    <p class="muted">Untick a section to leave it off that role's Home page.</p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Section</th>{% for tier, name in form.tiers %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in form.home_rows %}
+        <tr><th scope="row">{{ row.label }}</th>
+          {% for tier, name in form.tiers %}<td>{% for cell in row.cells %}{% if cell.tier == tier %}<label class="checkbox">{{ cell.field }}<span class="visually-hidden">{{ cell.field.label }}</span></label>{% endif %}{% endfor %}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>

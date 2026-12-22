@@ -1,0 +1,43 @@
+{% load org_tags %}{% comment %}Classes planned on one day, grouped by course (capacity.dashboard.day_card).
+Needs `card`, `heading`; optional `mine` (an instructor's own view), `tour`, `id`.{% endcomment %}
+<section class="card stack dash-day"{% if id %} id="{{ id }}"{% endif %}{% if tour %} data-tour="{{ tour }}"{% endif %} aria-labelledby="{{ id|default:'dash-today' }}-title">
+  <div class="row is-spread">
+    <h2 id="{{ id|default:'dash-today' }}-title">{{ heading }}</h2>
+    {% if card.counts.classes %}<span class="pill is-info">{{ card.counts.classes }} class{{ card.counts.classes|pluralize:"es" }} planned</span>{% endif %}
+  </div>
+  {% if card.counts.classes %}
+  <p class="dash-count" data-dash-count>
+    {{ card.counts.periods }} period{{ card.counts.periods|pluralize }}{% if not mine %} · {{ card.counts.instructors }} {% if card.counts.instructors == 1 %}{% term "tier.instructor" "lower" %}{% else %}{% term "tier.instructor" "plural_lower" %}{% endif %} teaching{% endif %}
+    · <span class="{% if card.counts.no_standby %}dash-gap{% endif %}">{{ card.counts.no_standby }} without standby</span>
+    {% if not mine %}· <span class="{% if card.counts.unassigned %}dash-gap{% endif %}">{{ card.counts.unassigned }} unassigned</span>{% endif %}
+    {% if card.counts.away %}· <span class="dash-gap">{{ card.counts.away }} with the main away</span>{% endif %}
+    {% if card.counts.off_day %}· <span class="dash-gap">{{ card.counts.off_day }} planned on a holiday or closed day</span>{% endif %}
+    {% if card.counts.no_periods %}· <span class="dash-gap" data-dash-no-periods>{{ card.counts.no_periods }} syllabus row{{ card.counts.no_periods|pluralize }} with no periods set (not counted)</span>{% endif %}
+  </p>
+  {% for o in card.counts.over_day %}<p class="small dash-gap" data-dash-over-day>{{ o.batch_code }}: {{ o.periods }} periods planned on this day, which has {{ o.budget }}. The week's topics need more periods than its teaching days hold.</p>{% endfor %}
+  {% for group in card.groups %}
+  <div class="dash-course cat-{{ group.colour }}">
+    <h3 class="dash-course-name">{{ group.course }}</h3>
+    <ul class="dash-classes">
+      {% for c in group.classes %}
+      <li class="dash-class">
+        <div class="dash-what"><span class="dash-topic">{{ c.topic }}</span> <span class="muted small">{{ c.batch_code }} · {% if c.total != c.periods %}{{ c.periods }} of {{ c.total }} periods {% if card.is_today %}today{% else %}on this day{% endif %}{% else %}{{ c.periods }} period{{ c.periods|pluralize }}{% endif %}</span></div>
+        <div class="dash-who">
+          {% if c.unassigned %}<span class="pill is-danger">Nobody assigned</span>
+          {% else %}<span class="dash-chip"><span class="visually-hidden">Main: </span>{{ c.main }} <small>{{ c.periods }} p</small></span>{% endif %}
+          {% if c.standby %}<span class="dash-chip is-standby">Standby: {{ c.standby }}</span>
+          {% elif c.no_standby %}<span class="pill is-warn">No standby</span>{% endif %}
+          {% if c.main_away %}<span class="pill is-warn">Main away: {{ c.main_away }}</span>{% endif %}
+          {% if c.off_day %}<span class="pill is-danger">Planned on a holiday or closed day</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% elif card.holiday %}
+  <div class="empty"><h3>Holiday: {{ card.holiday }}</h3><p>No classes are planned.</p></div>
+  {% else %}
+  <div class="empty"><h3>No classes planned{% if mine %} for you{% endif %}</h3><p>{% if card.counts.no_periods %}{{ card.counts.no_periods }} syllabus row{{ card.counts.no_periods|pluralize }} on this day {% if card.counts.no_periods == 1 %}has{% else %}have{% endif %} no periods set.{% else %}Nothing on the syllabus calendar for this day.{% endif %}</p></div>
+  {% endif %}
+</section>

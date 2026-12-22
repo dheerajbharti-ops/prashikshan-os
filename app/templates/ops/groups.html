@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Group mapping{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:index' %}">← Admin</a>
+  <h1>Group mapping</h1>
+  <p class="muted">Which directory groups give which role when someone signs in.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <section class="stack">
+    {% if mappings %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Directory group</th><th scope="col">Role</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+      <tbody>
+        {% for m in mappings %}
+        <tr><td>{{ m.external_group }}</td>
+          <td>{% role_marker m %}</td>
+          <td class="right"><form method="post" action="{% url 'ops:group_delete' m.pk %}" data-confirm="Stop {{ m.external_group }} from giving a role? People in only this group lose access at their next sign-in.">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm">Remove</button></form></td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty"><h2>No groups are mapped yet</h2><p>Until a group is mapped, people who sign in through the directory see a “no role yet” page. Add the first mapping below.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card stack" data-tour="group-add">
+    <h2>Add a mapping</h2>
+    <form method="post" class="form" novalidate>{% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+      <div class="form-actions"><button type="submit" name="action" value="add" class="btn btn-primary">Add mapping</button></div>
+    </form>
+  </section>
+
+  <section class="card stack" data-tour="group-test">
+    <h2>Test a person's groups</h2>
+    <p>How a role is worked out at sign-in:</p>
+    <ol>
+      <li>The directory sends the list of groups the person is in.</li>
+      <li>Each group is looked up in the table above. Capital letters and a leading “/” are ignored.</li>
+      <li>If several groups match, the highest role wins: {% term "tier.super_admin" %}, then {% term "tier.instructor" %}, then {% term "tier.student" %}.</li>
+      <li>{% term "flag.supervisor" %} and {% term "flag.coordinator" %} from every matching group are added together. They apply to {% term "tier.instructor" "plural_lower" %} only.</li>
+      <li>If no group matches, the person can sign in but sees a “no role yet” page.</li>
+    </ol>
+    <form method="post" class="form" novalidate>{% csrf_token %}
+      {% for field in test_form %}{% include "partials/field.html" with field=field %}{% endfor %}
+      <div class="form-actions"><button type="submit" name="action" value="test" class="btn">Test these groups</button></div>
+    </form>
+    {% if result %}
+    <div class="banner {% if result.access %}is-ok{% else %}is-warn{% endif %}" role="status">
+      {% if result.access %}<span>This person would sign in as <strong>{{ result.role }}</strong>.</span>
+      {% else %}<span>None of these groups is mapped, so this person would see the “no role yet” page.</span>{% endif %}
+    </div>
+    <dl class="kv">
+      <dt>Matched</dt><dd>{% for m in result.matched %}{{ m.external_group }} ({{ m|mapping_role }}){% if not forloop.last %}; {% endif %}{% empty %}None{% endfor %}</dd>
+      <dt>Not mapped</dt><dd>{% for n in result.unmatched %}{{ n }}{% if not forloop.last %}; {% endif %}{% empty %}None{% endfor %}</dd>
+    </dl>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

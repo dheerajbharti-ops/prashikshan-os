@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block heading %}Tasks{% endblock %}
+{% block subtitle %}<p>Hand-overs and finished work waiting for your decision.</p>{% endblock %}
+{% block content %}
+{% include "planner/tasks/_tabs.html" with tab="approvals" %}
+{% if not transfers and not waiting %}
+<div data-tour="task-approvals">{% include "partials/empty.html" with title="Nothing to approve" text="When someone asks to hand over a task you raised, or sends one for approval, it appears here." %}</div>
+{% endif %}
+{% if transfers %}
+<section class="stack">
+  <h2>Hand-overs</h2>
+  <ul class="list">
+    {% for tr in transfers %}
+    <li>
+      <div class="list-main"><a class="list-title" href="{% url 'tasks:detail' tr.task.code %}">{{ tr.task.code }} {{ tr.task.title }}</a>
+        <span class="list-meta">{{ tr.from_user.name }} → {{ tr.to_user.name }} · {{ tr.get_kind_display }}{% if tr.reason %} · {{ tr.reason }}{% endif %}{% if tr.revert_on %} · back on {{ tr.revert_on|date:"j M" }}{% endif %}</span></div>
+      <div class="row"{% if forloop.first %} data-tour="task-approvals"{% endif %}>
+        <form method="post" action="{% url 'tasks:transfer_decide' tr.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button type="submit" class="btn btn-quiet btn-sm">Reject</button></form>
+        <form method="post" action="{% url 'tasks:transfer_decide' tr.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="approve"><button type="submit" class="btn btn-primary btn-sm">Approve</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if waiting %}
+<section class="stack">
+  <h2>Sent for approval</h2>
+  <ul class="list">
+    {% for t in waiting %}
+    <li><div class="list-main"><a class="list-title" href="{% url 'tasks:detail' t.code %}">{{ t.code }} {{ t.title }}</a><span class="list-meta">{{ t.assignee.name }}</span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'tasks:detail' t.code %}"{% if forloop.first and not transfers %} data-tour="task-approvals"{% endif %}>Review</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

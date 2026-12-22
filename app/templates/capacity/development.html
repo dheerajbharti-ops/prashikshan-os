@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block title %}Development {{ year }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}Development {{ year }}{% endblock %}
+{% block subtitle %}<p class="muted">Capability development of each {% term "tier.instructor" "lower" %}: courses, certification and self-study, and the domains gained.</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-quiet" href="?year={{ years.0 }}">← {{ years.0 }}</a>
+<a class="btn btn-quiet" href="?year={{ years.1 }}">{{ years.1 }} →</a>
+<a class="btn" href="{% url 'capacity:development_export' %}?year={{ year }}">Download the year (CSV)</a>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <div class="row is-spread switch-row no-print">
+    <p class="muted small">{% if detail %}Effort by domain and the trend by month, under the plain view.{% else %}One row per person: planned and done, items completed, domains gained.{% endif %}</p>
+    {% include "partials/detail_switch.html" with on=detail tour="development-detail" keep_name="year" keep_value=year %}
+  </div>
+  <p class="lead" data-dev-summary>{{ summary.hours|floatformat:"-1" }} hours of development done ({{ summary.planned|floatformat:"-1" }} planned) · {{ summary.gained }} domain{{ summary.gained|pluralize }} gained across the team{% if summary.none %} · <span class="dash-gap">{{ summary.none|length }} with no development this year</span>{% endif %}</p>
+  {% if rows %}
+  <div class="table-wrap" data-tour="development-team">
+    <table class="table">
+      <thead><tr>
+        <th scope="col"><a href="?year={{ year }}&amp;sort=name"{% if sort == "name" %} aria-current="true"{% endif %}>{% term "tier.instructor" %}</a></th>
+        <th scope="col" class="num"><a href="?year={{ year }}&amp;sort=planned"{% if sort == "planned" %} aria-current="true"{% endif %}>Planned h</a></th>
+        <th scope="col" class="num"><a href="?year={{ year }}&amp;sort=done"{% if sort == "done" %} aria-current="true"{% endif %}>Done h</a></th>
+        <th scope="col" class="num"><a href="?year={{ year }}&amp;sort=items"{% if sort == "items" %} aria-current="true"{% endif %}>Items completed</a></th>
+        <th scope="col"><a href="?year={{ year }}&amp;sort=gained"{% if sort == "gained" %} aria-current="true"{% endif %}>Domains gained</a></th>
+        <th scope="col">In progress</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="{% url 'capacity:development_person' r.user_id %}?year={{ year }}">{{ r.name }}</a>{% if r.none %} <span class="pill is-warn">No development this year</span>{% endif %}</td>
+          <td class="num">{{ r.planned|floatformat:"-1" }}</td>
+          <td class="num">{{ r.done|floatformat:"-1" }}</td>
+          <td class="num">{{ r.completed }} of {{ r.items }}</td>
+          <td>{% for g in r.gained %}<span class="tag dev-gained" title="{{ g.1|date:'j M Y' }}{% if g.2 %} after {{ g.2 }}{% endif %}">{{ g.0 }} · {{ g.1|date:"j M" }}</span> {% empty %}<span class="muted">none</span>{% endfor %}</td>
+          <td>{% for d in r.developing %}<span class="tag">{{ d }}</span> {% empty %}<span class="muted">none</span>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% include "partials/empty.html" with title="No {term:tier.instructor:plural_lower} yet" text="Development shows here once {term:tier.instructor:plural_lower} are added." %}
+  {% endif %}
+
+  {% if detail %}
+  <section class="card stack no-print" aria-labelledby="dev-matrix-title">
+    <h2 id="dev-matrix-title">Development effort by domain, {{ year }} (planned hours)</h2>
+    {% if matrix.columns %}
+    <div class="table-wrap dash-matrix-wrap"><table class="table heat-table">
+      <thead><tr><th scope="col">{% term "tier.instructor" %}</th>{% for c in matrix.columns %}<th scope="col" class="num">{{ c.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in matrix.rows %}<tr><th scope="row">{{ r.name }}</th>{% for v in r.cells %}<td class="num heat-{{ v.step }}{% if v.gained %} is-gained{% endif %}">{{ v.hours|floatformat:"-1" }}{% if v.gained %} <span class="dash-dev">gained</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted small">The number is in every cell; an outlined cell says "gained": a qualification in that domain came this year.</p>
+    {% else %}<p class="muted">No development item names a domain this year.</p>{% endif %}
+  </section>
+  <section class="card stack no-print" aria-labelledby="dev-trend-title">
+    <h2 id="dev-trend-title">Trend by month, {{ year }} (hours)</h2>
+    <div class="hbar-chart">
+      {% for m in trend %}<div class="hbar-row"><span class="hbar-label">{{ m.month }}</span><span class="hbar" role="img" aria-label="{{ m.month }}: {{ m.planned }} planned, {{ m.done }} done"><span data-pct="{{ m.planned_pct }}"></span></span><span class="hbar-value">{{ m.done|floatformat:"-1" }} done of {{ m.planned|floatformat:"-1" }}</span></div>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  <p class="muted small">Hours are the planned hours of development items (tasks marked as capability development), shared over their working days; done hours are those of finished items. Domains gained come from the dated history of qualified domains{% if history_from %}, kept since {{ history_from|date:"j M Y" }}{% endif %}. Print this page for the year-end record.</p>
+</div>
+{% endblock %}

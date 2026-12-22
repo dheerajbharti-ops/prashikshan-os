@@ -1,0 +1,65 @@
+CLIENT SETUP NOTES FOR IT
+=========================
+Server: @@APP_URL@@        Vault: @@VAULT_URL@@
+
+What this pack does
+-------------------
+1. Firefox trusts the Windows certificate store (so it trusts this server once the
+   server's root certificate is in Windows), installs the vault extension from this server,
+   sets the vault address in it, and bookmarks the app.
+2. Edge installs the vault extension from this server by policy.
+3. Optionally, the chat desktop app is installed from the .msi (Downloads page).
+
+Files: policies.json (Firefox), edge-extension-policy.reg (Edge), this file.
+The extension files and the Edge update list are served without signing in, on purpose:
+a browser installing by policy has no session. They are public software (GPL-3.0).
+
+Step 1: trust the server's certificate (once, for all PCs)
+----------------------------------------------------------
+Group Policy Management > Computer Configuration > Policies > Windows Settings >
+Security Settings > Public Key Policies > Trusted Root Certification Authorities >
+Import the server's root certificate. Compare its thumbprint with the one shown on the
+server's Certificate page before importing. Skip this step if your organisation's own
+certificate authority is already trusted on the PCs.
+
+Step 2: Firefox
+---------------
+Copy policies.json to  C:\Program Files\Mozilla Firefox\distribution\policies.json
+on each PC (a startup script or Group Policy Preferences > Files does this), or load the
+same settings with Mozilla's Firefox Group Policy templates (ADMX) from your central store.
+Restart Firefox. Check about:policies shows "Active".
+  - ImportEnterpriseRoots makes Firefox use the Windows trusted root store.
+  - ExtensionSettings force-installs the extension from @@FIREFOX_XPI_URL@@.
+    Firefox accepts this only because the add-on is signed by Mozilla. Keep the file
+    exactly as downloaded: do not repack it.
+  - 3rdparty > Extensions > environment > base pre-sets the vault address. This works when
+    the installed extension version reads managed storage; if the extension still asks for
+    a server address, people type @@VAULT_URL@@ once (Settings > Self-hosted).
+
+Step 3: Edge
+------------
+Group Policy: Computer Configuration > Administrative Templates > Microsoft Edge >
+Extensions > "Control which extensions are installed silently" > Enabled > add the entry
+    @@EDGE_ID@@;@@EDGE_UPDATE_URL@@
+or import edge-extension-policy.reg on a test PC first. Restart Edge and open
+edge://policy and edge://extensions to check.
+Limits:
+  - Edge installs an extension that is not from Microsoft's store only on a PC joined to
+    your Active Directory domain (or managed by Intune or a similar tool). On a PC that
+    is not, Edge will not install it from this server: people use Firefox instead.
+  - The update list (@@EDGE_UPDATE_URL@@) names version @@EDGE_VERSION@@ of the extension.
+    It is generated from the kit's manifest; update the kit and the list follows.
+  - The vault address entry in the .reg file depends on the extension version reading
+    managed storage.
+
+Step 4: chat desktop app (optional)
+-----------------------------------
+Install the .msi from the Downloads page, for example: msiexec /i <file>.msi /qn
+Then add the chat server address in the app. Chat works fully in the browser, so this is
+optional. Phone apps are not available on a private network (no app store, no push).
+
+Updating
+--------
+Make a new kit on a connected computer (scripts/make-client-kit.sh), copy it into the
+server's client-kit folder, and the Downloads page and the update list pick it up.
+Chrome and other browsers are not covered.

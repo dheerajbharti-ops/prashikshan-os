@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'tasks:projects' %}">← Projects</a>
+    <h1>{{ project.name }}</h1>
+    <p>{{ project.department.name }} · {{ project.get_status_display }}</p>
+  </div>
+  <div class="page-actions">
+    {% if can_edit %}<a class="btn btn-quiet" href="{% url 'tasks:project_edit' project.pk %}">Edit project</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'tasks:new' %}?project={{ project.pk }}">Add task</a>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if project.description %}<p class="lead">{{ project.description|linebreaksbr }}</p>{% endif %}
+{% if tasks %}{% include "planner/tasks/_table.html" %}
+{% else %}<p class="muted">No tasks you can see in this project yet.</p>{% endif %}
+{% endblock %}

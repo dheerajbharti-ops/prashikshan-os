@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Restore{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:backup' %}">← Backup</a>
+  <h1>Restore this backup?</h1>
+  <p class="muted">{{ record.path }} · made {{ record.created_at|date:"j M Y, H:i" }}. {% time_zone_note %}</p>
+</div></div>
+{% endblock %}
+{% block content %}
+{% if intact %}
+<div class="banner is-danger" role="alert">Restoring replaces everything with how it was when this backup was made. Changes made since then are removed for everyone.</div>
+<ul>
+  <li>A safety backup of how things are now is made first, so you can undo this.</li>
+  <li>The audit trail is kept: events recorded since this backup are put back after the restore, with their own times.</li>
+  <li>Everyone, including you, is signed out and must sign in again.</li>
+</ul>
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% include "partials/field.html" with field=form.confirm %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-danger">Restore backup</button>
+    <a class="btn btn-quiet" href="{% url 'ops:backup' %}">Cancel</a>
+  </div>
+</form>
+{% else %}
+<div class="banner is-danger" role="alert">This backup cannot be restored: its file is missing or does not match its SHA-256 check, so it may be damaged or changed.</div>
+<p><a class="btn btn-primary" href="{% url 'ops:backup' %}">Back to backups</a></p>
+{% endif %}
+{% endblock %}

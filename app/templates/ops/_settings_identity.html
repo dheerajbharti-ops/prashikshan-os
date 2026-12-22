@@ -1,0 +1,28 @@
+{% comment %}Settings, Identity: the organisation first, then the product. Each logo shows what is
+there now beside its upload. An empty line is left out wherever it would show.{% endcomment %}{% load static %}
+<div class="stack is-loose" data-tour="settings-identity">
+  <fieldset class="stack">
+    <legend>Organisation</legend>
+    {% include "partials/field.html" with field=form.org_name %}
+    {% include "partials/field.html" with field=form.org_short_name %}
+    {% include "partials/field.html" with field=form.org_unit %}
+  </fieldset>
+  <fieldset class="stack">
+    <legend>Product</legend>
+    {% include "partials/field.html" with field=form.product_name %}
+    {% include "partials/field.html" with field=form.short_name %}
+    {% include "partials/field.html" with field=form.tagline %}
+  </fieldset>
+  <fieldset class="stack">
+    <legend>Logos</legend>
+    {% for title, upload, remove, current in form.logo_groups %}
+    <div class="logo-row">
+      <div class="logo-now{% if title == 'Dark mode logo' %} is-dark" data-theme="{{ site.theme }}" data-mode="dark{% endif %}">{% if current %}<img src="{{ current }}" alt="{{ title }} now in use">{% elif title == "Product logo" %}<img src="{% static 'brand/mark.svg' %}" alt="The built-in product logo">{% else %}<span class="muted small">None yet</span>{% endif %}</div>
+      <div class="stack is-tight">
+        {% include "partials/field.html" with field=upload %}
+        {% if current %}{% include "partials/field.html" with field=remove %}{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+</div>

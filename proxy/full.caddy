@@ -1,0 +1,38 @@
+# Full edition: sign-on, chat and vault sites. Imported by Caddyfile from
+# /etc/caddy/sites.d/ (docker-compose.full.yml mounts it there); uses the
+# (tls_and_headers) snippet defined in Caddyfile.
+
+sso.{$BASE_DOMAIN} {
+	import tls_and_headers
+	# The admin console and the master realm answer only the operator addresses in
+	# SSO_ADMIN_ALLOW_FROM. Default: the host itself only, so nobody on the network
+	# until the operator lists their workstation(s).
+	@admin {
+		path /admin /admin/* /realms/master /realms/master/*
+		not remote_ip {$SSO_ADMIN_ALLOW_FROM:127.0.0.1/32}
+	}
+	respond @admin "Not available from this address" 403
+	reverse_proxy sso:8080
+}
+
+chat.{$BASE_DOMAIN} {
+	import tls_and_headers
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy chat:8065
+}
+
+vault.{$BASE_DOMAIN} {
+	import tls_and_headers
+	request_body {
+		max_size 30MB
+	}
+	# The vault admin page answers the same operator addresses as the sign-on console.
+	@admin {
+		path /admin /admin/*
+		not remote_ip {$SSO_ADMIN_ALLOW_FROM:127.0.0.1/32}
+	}
+	respond @admin "Not available from this address" 403
+	reverse_proxy vault:80
+}

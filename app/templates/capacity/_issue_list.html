@@ -1,0 +1,11 @@
+{% comment %}Check results, worst first, each with one action. Needs `issues`.{% endcomment %}
+<ul class="list"{% if tour %} data-tour="{{ tour }}"{% endif %}>
+  {% for issue in issues %}
+  <li>
+    <div class="list-main">
+      <span class="list-text"><span class="pill {{ issue.pill_class }}">{{ issue.level_word }}</span> {{ issue.message }}</span>
+    </div>
+    <a class="btn btn-sm" href="{{ issue.url }}">{{ issue.action }}</a>
+  </li>
+  {% endfor %}
+</ul>

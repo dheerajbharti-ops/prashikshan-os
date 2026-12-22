@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/slips.js' %}" defer></script>{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ back }}">← Back</a>
+    <h1>{{ title }}</h1>
+    <p class="muted no-print">{{ slips|length }} slip{{ slips|length|pluralize }}. Print or download now: this page cannot be opened again.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" data-print data-tour="slips-print">Print slips</button>
+    <button type="button" class="btn" data-slips-download="{{ slip_file }}">Download slips</button>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <div class="banner is-warn no-print" role="status"><span>Any temporary passwords are shown only once and are not kept anywhere. Give each person their own slip, in person. Anyone who loses theirs can be given a new one from Admin, then Users.</span></div>
+  <div class="slips" data-slips>
+    {% for slip in slips %}
+    <article class="slip" data-slip>
+      {% if site.org_name or site.org_logo_url %}<div class="slip-org">{% if site.org_logo_url %}<img class="org-logo" src="{{ site.org_logo_url }}" alt="">{% endif %}<span>{% if site.org_name %}<span class="slip-org-name" data-slip-org>{{ site.org_name }}</span>{% endif %}{% if site.org_unit %}<span class="slip-org-unit" data-slip-unit>{{ site.org_unit }}</span>{% endif %}</span></div>{% endif %}
+      <span class="slip-brand" data-slip-brand>{{ site.product_name }} · {{ slip_heading }}</span>
+      <span class="slip-name" data-slip-name>{{ slip.name }}</span>
+      {% if slip.tier %}{% role_scope slip as scope %}<p class="slip-role"><span data-slip-role>{% role_marker slip %}</span>{% if scope %} <span class="muted" data-slip-scope>With this account you can {{ scope }}.</span>{% endif %}</p>{% endif %}
+      <dl class="kv">
+        <dt>User name</dt><dd><code data-slip-username>{{ slip.username }}</code></dd>
+        {% if slip.directory %}
+        <dt>How to sign in</dt><dd><strong data-slip-howto>Sign in with your organisation account</strong></dd>
+        <dt>Address</dt><dd data-slip-address>{{ main_address }}</dd>
+        {% else %}
+        <dt>Temporary password</dt><dd><span class="slip-secret" data-slip-password>{{ slip.password }}</span></dd>
+        <dt>Address</dt><dd data-slip-address>{{ address }}</dd>
+        {% endif %}
+      </dl>
+      {% if slip.directory %}
+      <ol>
+        <li data-slip-step>Open the address above in a browser.</li>
+        <li data-slip-step>Select the sign-in button and use your organisation user name and password. This account has no password of its own here.</li>
+      </ol>
+      {% else %}
+      <ol>
+        <li data-slip-step>Open the address above in a browser.</li>
+        <li data-slip-step>Sign in with your user name and the temporary password. It works once.</li>
+        <li data-slip-step>Choose your own password of at least {{ min_length }} characters. Then destroy this slip.</li>
+      </ol>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <p class="no-print"><a class="btn" href="{{ back }}">Done</a></p>
+</div>
+{% endblock %}

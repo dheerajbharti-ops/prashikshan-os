@@ -1,0 +1,11 @@
+{% comment %}A confirm dialog that posts to `action`.
+Use: {% include "partials/confirm_dialog.html" with id="delete-activity" title="Delete this activity?" text="This cannot be undone." action=url confirm_label="Delete activity" %}
+Open it with: <button type="button" class="btn btn-danger" data-dialog-open="delete-activity">Delete activity</button>{% endcomment %}
+<dialog class="dialog" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  <form method="post" action="{{ action }}" class="dialog-actions">{% csrf_token %}
+    <button type="button" class="btn btn-quiet" data-dialog-close>Cancel</button>
+    <button type="submit" class="btn {{ confirm_class|default:'btn-danger' }}">{{ confirm_label|default:"Confirm" }}</button>
+  </form>
+</dialog>

@@ -1,0 +1,3 @@
+{% comment %}Shown at the top of every page. Belongs to the ops app: a warning for the Super Admin when program files differ from the integrity list.{% endcomment %}
+{% load ops_tags %}{% integrity_alert as integrity_bad %}
+{% if integrity_bad %}<div class="banner is-danger" role="alert"><span><strong>Program files have changed.</strong> They no longer match the integrity list made when the system was built.</span> <a href="{% url 'ops:health' %}">See which files</a></div>{% endif %}

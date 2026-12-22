@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static org_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}{% if everyone %}Dashboard{% else %}My dashboard{% endif %}{% endblock %}
+{% block subtitle %}<p class="muted">Planned, not taught: classes from the syllabus calendar, {{ today|date:"l j F Y" }}.{% if not everyone %} Only your own classes and load.{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose dash">
+  <div class="row is-spread switch-row no-print">
+    <p class="muted small">{% if detail %}Load by course and by domain for one week, under the plain view.{% else %}Today, who is over capacity, and the year at a glance.{% endif %}</p>
+    {% include "partials/detail_switch.html" with on=detail tour="dashboard-detail" %}
+  </div>
+
+  {% if courses|length > 1 or domains|length > 1 or people_choices %}
+  <form method="get" class="row dash-filters no-print" aria-label="Filter">
+    <input type="hidden" name="month" value="{{ month.first|date:'Y-m' }}">
+    {% if scope == "teaching" %}<input type="hidden" name="scope" value="teaching">{% endif %}
+    {% if people_choices %}
+    <label for="dash-who" class="visually-hidden">Person</label>
+    <select id="dash-who" name="who">
+      <option value="">Everyone (team average)</option>
+      {% for uid, name in people_choices %}<option value="{{ uid }}"{% if uid == who %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    {% if courses|length > 1 %}
+    <label for="dash-course" class="visually-hidden">Course</label>
+    <select id="dash-course" name="course">
+      <option value="">All courses</option>
+      {% for c in courses %}<option value="{{ c.id }}"{% if c.id == course_id %} selected{% endif %}>{{ c.title }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    {% if domains|length > 1 %}
+    <label for="dash-domain" class="visually-hidden">Domain</label>
+    <select id="dash-domain" name="domain">
+      <option value="">All domains</option>
+      {% for d in domains %}<option value="{{ d.id }}"{% if d.id == domain_id %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button type="submit" class="btn btn-sm">Show</button>
+    {% if course_id or domain_id or who %}<a class="btn btn-quiet btn-sm" href="?month={{ month.first|date:'Y-m' }}">Clear</a>{% endif %}
+  </form>
+  {% endif %}
+
+  {% if not has_data %}
+  {% url 'batches:index' as batches_url %}
+  {% include "partials/empty.html" with title="No timetable yet" text="Classes appear here once {term:batch:a} has a syllabus and a start date." action_url=batches_url action_label="Go to {term:batch:plural}" %}
+  {% endif %}
+
+  <div class="dash-frame"><div class="dash-top">
+    <div data-tour="dashboard-today">{% include "capacity/_dash_day.html" with card=today_card heading="Today (planned)" mine=single id="dash-today" %}</div>
+
+    <section class="card stack dash-loads" aria-labelledby="dash-load-title">
+      <h2 id="dash-load-title">{% if everyone %}Load this week (planned){% else %}My load this week (planned){% endif %}</h2>
+      {% if flagged or others %}
+      {% if everyone %}<p class="muted small">{% if flagged %}Everyone above {{ amber }}% of capacity is listed{% if others %}, then the most loaded of the rest{% endif %}.{% else %}Nobody is above {{ amber }}% of capacity this week.{% endif %}</p>{% endif %}
+      <ul class="list">
+        {% for row in flagged %}{% include "capacity/_dash_load.html" with wl=row.wl name=row.name note=row.note %}{% endfor %}
+        {% for row in others %}{% include "capacity/_dash_load.html" with wl=row.wl name=row.name note=row.note %}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Nothing planned this week.</p>
+      {% endif %}
+      {% if single %}<p class="small" data-dash-development>Development this month: {{ development.planned|floatformat:"-1" }} periods planned, {{ development.done|floatformat:"-1" }} done.</p>{% endif %}
+      <p class="muted small">High is above {{ amber }}% of capacity; Over is above {{ red }}%. Load counts teaching, preparation and development, admin and assigned duties, in periods.</p>
+    </section>
+  </div></div>
+
+  <section class="card stack dash-heat no-print-break" aria-labelledby="dash-heat-title">
+    <div class="row is-spread">
+      <h2 id="dash-heat-title">{% if not everyone %}My planned commitment {{ year }}{% elif who %}Planned commitment {{ year }}: {{ who_name }}{% else %}Planned commitment {{ year }}, team average{% endif %}</h2>
+      <div class="dash-scope no-print" role="group" aria-label="What the squares count">
+        <a class="chip" href="{{ links.all }}" aria-pressed="{% if scope == 'all' %}true{% else %}false{% endif %}">All commitments</a>
+        <a class="chip" href="{{ links.teaching }}" aria-pressed="{% if scope == 'teaching' %}true{% else %}false{% endif %}">Teaching only</a>
+      </div>
+    </div>
+    <p class="muted small">{% if everyone and not who %}The team's average share of what there was to give each day: one person's overload can hide here, so read the load list above for that.{% else %}Share of the day's teaching periods taken.{% endif %} {% if scope == "all" %}Teaching plus assigned duties and development items.{% else %}Teaching only.{% endif %}{% if course_id or domain_id %} The filter counts teaching only.{% endif %}{% if has_closed %} Includes closed {% term "batch" "plural_lower" %}.{% endif %} Select a square to see that day.</p>
+    <div class="dash-month row is-spread">
+      <a class="btn btn-quiet btn-sm no-print" href="{{ links.prev_month }}" rel="prev">← {{ prev_month|date:"M Y" }}</a>
+      <p class="dash-month-line" data-dash-month><strong>{{ month.first|date:"F Y" }}:</strong> {{ month.periods|floatformat:"-1" }} of {{ month.capacity }} planned periods ({{ month.pct }}%) · {{ month.days }} day{{ month.days|pluralize }} with something planned{% if month.holidays %} · {{ month.holidays }} holiday{{ month.holidays|pluralize }}{% endif %}{% if month.off_day %} · <span class="dash-gap">{{ month.off_day|floatformat:"-1" }} periods planned on a holiday or closed day</span>{% endif %}</p>
+      <a class="btn btn-quiet btn-sm no-print" href="{{ links.next_month }}" rel="next">{{ next_month|date:"M Y" }} →</a>
+    </div>
+    <div class="heat-scroll" data-heatmap>
+      <svg class="heat-svg" viewBox="0 0 {{ grid_width }} {{ grid_height }}" role="group" aria-label="Planned commitment {{ year }}, one square per day; select a square for that day">
+        <defs>
+          <pattern id="heat-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="4" height="4" class="heat-hatch-bg"></rect><line x1="0" y1="0" x2="0" y2="4" class="heat-hatch-line"></line>
+          </pattern>
+        </defs>
+        {% for x, label in months %}<text x="{{ x }}" y="10" class="heat-label">{{ label }}</text>{% endfor %}
+        {% for y, label in weekdays %}<text x="0" y="{{ y }}" class="heat-label">{{ label }}</text>{% endfor %}
+        {% for c in cells %}<a href="{{ links.day }}{{ c.date|date:'Y-m-d' }}#dash-day" data-date="{{ c.date|date:'Y-m-d' }}"{% if c.date == selected_day or not selected_day and c.date == today %} data-current{% endif %}><title>{{ c.title }}</title><rect x="{{ c.x }}" y="{{ c.y }}" width="{{ cell }}" height="{{ cell }}" class="{{ c.css }}{% if c.date == selected_day %} is-selected{% endif %}"/></a>{% endfor %}
+      </svg>
+    </div>
+    <div class="heat-legend" aria-label="Key">
+      <span><span class="heat-sw heat-0"></span>Nothing planned</span>
+      <span><span class="heat-sw heat-1"></span>Up to 25%</span>
+      <span><span class="heat-sw heat-2"></span>26 to 50%</span>
+      <span><span class="heat-sw heat-3"></span>51 to 75%</span>
+      <span><span class="heat-sw heat-4"></span>76 to 100%</span>
+      <span><span class="heat-sw heat-over"></span>Over capacity (hatched)</span>
+      <span><span class="heat-sw is-holiday"></span>Holiday</span>
+      <span><span class="heat-sw is-future"></span>Ahead (dashed)</span>
+    </div>
+    {% if day_card %}
+    <div class="dash-daypanel" id="dash-day" aria-live="polite">
+      <div class="row is-spread no-print">
+        <a class="btn btn-quiet dash-daystep" href="{{ links.prev_day }}#dash-day">← Day before</a>
+        <a class="btn btn-quiet dash-daystep" href="{{ links.next_day }}#dash-day">Day after →</a>
+      </div>
+      {% with heading=day_card.date|date:"l j F"|add:" (planned)" %}
+      {% include "capacity/_dash_day.html" with card=day_card heading=heading mine=single id="dash-day-card" %}
+      {% endwith %}
+    </div>
+    {% else %}
+    <p class="muted small no-print" id="dash-day">Select a square for that day's classes.</p>
+    {% endif %}
+  </section>
+
+  {% if detail %}
+  <section class="card stack dash-detail no-print" aria-labelledby="dash-bars-title" data-dash-detail>
+    <div class="row is-spread">
+      <h2 id="dash-bars-title">Load by course, week of {{ week|date:"j M Y" }} (planned)</h2>
+      <div class="row">
+        <a class="btn btn-quiet btn-sm" href="{{ links.prev_week }}">← Previous week</a>
+        {% if week != this_week %}<a class="btn btn-quiet btn-sm" href="{{ links.this_week }}">This week</a>{% endif %}
+        <a class="btn btn-quiet btn-sm" href="{{ links.next_week }}">Next week →</a>
+      </div>
+    </div>
+    {% if bars %}
+    <div class="hbar-chart dash-bars">
+      {% for b in bars %}
+      <div class="hbar-row">
+        <span class="hbar-label"><a href="{% url 'capacity:load_person' b.user_id %}?week={{ week|date:'Y-m-d' }}">{{ b.name }}</a></span>
+        <span class="stack-track{% if b.load.level == 'over' %} is-over{% endif %}" role="img" aria-label="{{ b.name }}: {{ b.load.load|floatformat:'-1' }} of {{ b.load.capacity }} periods{% for seg in b.segments %}; {{ seg.label }} {{ seg.periods|floatformat:'-1' }}{% endfor %}">
+          {% for seg in b.segments %}<span class="stack-seg cat-{{ seg.colour }} is-{{ seg.kind }}" data-pct="{{ seg.pct }}" title="{{ seg.label }}: {{ seg.periods|floatformat:'-1' }} periods">{{ seg.letter }}</span>{% endfor %}
+          <span class="stack-mark" data-left="{{ b.mark }}" title="Capacity {{ b.load.capacity }} periods"></span>
+        </span>
+        <span class="hbar-value">{{ b.load.load|floatformat:"-1" }}/{{ b.load.capacity }} <span class="pill {{ b.load.css }}">{{ b.load.word }}</span> <span class="muted small">month: {{ b.month|floatformat:"-1" }} teaching</span></span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="heat-legend" aria-label="Key">
+      {% for c in courses %}<span><span class="heat-sw stack-seg cat-{{ c.colour }}"></span>{{ c.title }}</span>{% endfor %}
+      <span><span class="heat-sw stack-seg is-prep"></span>Preparation and development</span>
+      <span><span class="heat-sw stack-seg is-admin"></span>Admin</span>
+      <span><span class="heat-sw stack-seg is-duties"></span>Assigned duties</span>
+      <span><span class="heat-sw stack-mark-key"></span>Capacity (dashed line); over capacity is hatched</span>
+    </div>
+    {% else %}
+    <p class="muted">Nothing planned in this week.</p>
+    {% endif %}
+  </section>
+
+  <section class="card stack dash-detail no-print" aria-labelledby="dash-matrix-title">
+    <h2 id="dash-matrix-title">Teaching by domain, week of {{ week|date:"j M Y" }} (planned periods)</h2>
+    {% if matrix.columns and matrix.rows %}
+    <div class="table-wrap dash-matrix-wrap">
+      <table class="table heat-table">
+        <thead><tr><th scope="col">{% term "tier.instructor" %}</th>{% for col in matrix.columns %}<th scope="col" class="num">{{ col.name }}</th>{% endfor %}<th scope="col" class="num">Total</th></tr></thead>
+        <tbody>
+          {% for row in matrix.rows %}
+          <tr><th scope="row">{{ row.name }}</th>{% for v in row.cells %}<td class="num heat-{{ v.step }}{% if v.developing %} is-developing{% endif %}">{{ v.periods }}{% if v.developing %} <span class="dash-dev">in development</span>{% endif %}</td>{% endfor %}<td class="num">{{ row.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">Shading: 0, 1 to 2, 3 to 4, 5 to 7, 8 or more periods; the number is in every cell. An outlined cell says "in development": a development item towards that domain is open.</p>
+    {% else %}
+    <p class="muted">Nothing planned in this week.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="print-only dash-print" aria-labelledby="dash-print-title">
+    <h2 id="dash-print-title">Load this week (planned), {{ today|date:"j M Y" }}</h2>
+    <table class="table">
+      <thead><tr><th scope="col">{% term "tier.instructor" %}</th><th scope="col" class="num">Teaching</th><th scope="col" class="num">Preparation and development</th><th scope="col" class="num">Admin</th><th scope="col" class="num">Assigned duties</th><th scope="col" class="num">Load of capacity</th><th scope="col">Level</th></tr></thead>
+      <tbody>{% for r in week_rows %}<tr><td>{{ r.name }}</td><td class="num">{{ r.wl.contact }}</td><td class="num">{{ r.wl.prep_dev|floatformat:"-1" }}</td><td class="num">{{ r.wl.admin }}</td><td class="num">{{ r.wl.duties|floatformat:"-1" }}</td><td class="num">{{ r.wl.load|floatformat:"-1" }} of {{ r.wl.capacity }} ({{ r.wl.pct }}%)</td><td>{{ r.wl.word }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <p class="muted small dash-foot">Everything here is planned: a class is a syllabus row placed on a date; nothing records what was taught. Dates follow the course timetable: holidays and closed days move a class to the next teaching day in its week, and a class with no teaching day left is flagged "planned on a holiday or closed day". Assigned duties are the planned hours of tasks, subtasks and activities, shared over their working days at {{ period_minutes }} minutes a period. Printing this page gives a one-page morning brief.</p>
+</div>
+{% endblock %}

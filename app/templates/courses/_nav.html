@@ -1,0 +1,10 @@
+{% load org_tags %}{% if not user.is_student %}
+<nav class="tabs no-print" aria-label="Courses sections">
+  <a class="tab" href="{% url 'courses:index' %}"{% if section == "courses" %} aria-current="page"{% endif %}>Courses</a>
+  <a class="tab" href="{% url 'courses:timetable' %}"{% if section == "timetable" %} aria-current="page"{% endif %}>Timetable</a>
+  <a class="tab" href="{% url 'courses:catalogue' %}" data-tour="nav-catalogue"{% if section == "catalogue" %} aria-current="page"{% endif %}>{% term "catalogue" %}</a>
+  <span class="tab-group-label" id="courses-nav-mapping">Mapping</span>
+  <a class="tab" href="{% url 'courses:pathway' %}" aria-describedby="courses-nav-mapping"{% if section == "pathway" %} aria-current="page"{% endif %}>Pathway</a>
+  <a class="tab" href="{% url 'courses:frameworks' %}" aria-describedby="courses-nav-mapping"{% if section == "frameworks" %} aria-current="page"{% endif %}>Frameworks</a>
+</nav>
+{% endif %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{% if topic %}Edit {{ topic.title|resolve_terms }}{% else %}Add topic{% endif %}{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'guide:edit' %}">← Edit help</a>
+  <h1>{% if topic %}Edit topic{% else %}Add topic{% endif %}</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% include "partials/field.html" with field=form.title %}
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.audience %}
+    {% include "partials/field.html" with field=form.order %}
+  </div>
+  {% include "partials/field.html" with field=form.slug %}
+  {% if form.feature %}{% include "partials/field.html" with field=form.feature %}{% endif %}
+
+  <h2>Text</h2>
+  <p class="hint">The page is built from blocks, top to bottom. For numbered steps and bullet points, write one per line. Leave a block empty to remove it. Save to get more empty blocks.</p>
+  <p class="hint">Words your organisation can rename under Settings, then Terminology, are written in curly brackets, for example <code>{term:batch}</code>, <code>{term:batch:plural}</code> or <code>{term:tier.instructor:a}</code>. Keep them as they are and the page always uses your current words.</p>
+  {% for row in rows %}
+  {% if row.hidden %}
+  <input type="hidden" name="block_type" value="{{ row.type }}"><input type="hidden" name="block_text" value="{{ row.text }}"><input type="hidden" name="block_feature" value="{{ row.feature }}">
+  {% else %}
+  <fieldset class="field">
+    <legend>Block {{ forloop.counter }}{% if row.note %} <span class="optional">({{ row.note }})</span>{% endif %}</legend>
+    <input type="hidden" name="block_feature" value="{{ row.feature }}">
+    <label class="visually-hidden" for="block-type-{{ forloop.counter }}">Kind of block {{ forloop.counter }}</label>
+    <select id="block-type-{{ forloop.counter }}" name="block_type">
+      {% for value, label in block_types %}<option value="{{ value }}"{% if value == row.type %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label class="visually-hidden" for="block-text-{{ forloop.counter }}">Text of block {{ forloop.counter }}</label>
+    <textarea id="block-text-{{ forloop.counter }}" name="block_text" rows="3">{{ row.text }}</textarea>
+  </fieldset>
+  {% endif %}
+  {% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save topic</button>
+    <a class="btn btn-quiet" href="{% url 'guide:edit' %}">Cancel</a>
+  </div>
+</form>
+{% if topic %}
+<form method="post" action="{% url 'guide:edit_delete' topic.pk %}" data-confirm="Remove “{{ topic.title|resolve_terms }}” from help?">{% csrf_token %}
+  <button type="submit" class="btn btn-danger btn-sm">Remove topic</button>
+</form>
+{% endif %}
+{% endblock %}

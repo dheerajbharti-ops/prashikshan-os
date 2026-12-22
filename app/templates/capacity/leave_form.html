@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}Change leave{% else %}Record leave{% endif %}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:leave' %}">← Leave</a>{% endblock %}
+{% block heading %}{% if entry %}Change leave{% else %}Record leave{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save leave</button>
+    <a class="btn btn-quiet" href="{% url 'capacity:leave' %}">Cancel</a>
+  </div>
+</form>
+{% if entry %}
+<form method="post" action="{% url 'capacity:leave_delete' entry.pk %}" class="form-actions" data-confirm="Remove this leave entry?">{% csrf_token %}
+  <button type="submit" class="btn btn-danger btn-sm">Remove entry</button>
+</form>
+{% endif %}
+{% endblock %}

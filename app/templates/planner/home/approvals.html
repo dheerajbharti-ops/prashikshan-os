@@ -1,0 +1,15 @@
+<section class="stack">
+  <div class="row is-spread"><div><h2>Needs my approval</h2><p class="muted small">{{ count }} waiting for your decision</p></div><a class="btn btn-quiet btn-sm" href="{% url 'tasks:approvals' %}">Open approvals</a></div>
+  {% if detail %}
+  <ul class="list">
+    {% for tr in transfers %}
+    <li><div class="list-main"><span class="list-title">{{ tr.task.code }} {{ tr.task.title }}</span><span class="list-meta">Hand-over: {{ tr.from_user.name }} → {{ tr.to_user.name }}</span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'tasks:approvals' %}">Decide</a></li>
+    {% endfor %}
+    {% for t in waiting %}
+    <li><div class="list-main"><span class="list-title">{{ t.code }} {{ t.title }}</span><span class="list-meta">Sent for approval by {{ t.assignee.name }}</span></div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'tasks:detail' t.code %}">Review</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

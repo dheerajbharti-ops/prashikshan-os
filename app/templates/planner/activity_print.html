@@ -1,0 +1,24 @@
+{% extends "bare.html" %}
+{% load org_tags %}
+{% block title %}{{ activity.title }}{% endblock %}
+{% block body %}
+<main class="page" id="main">
+  {% include "partials/print_head.html" with on_screen=True %}
+  <div class="page-head">
+    <div>
+      <h1>{{ activity.title }}</h1>
+      <p>{{ activity.category.label }} · {{ activity.start_date|date:"D j M Y" }}{% if activity.end_date != activity.start_date %} – {{ activity.end_date|date:"D j M Y" }}{% endif %}{% if activity.start_time %}, {{ activity.start_time|time:"H:i" }}{% if activity.end_time %}–{{ activity.end_time|time:"H:i" }}{% endif %}{% endif %}</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-quiet" href="{% url 'planner:activity' activity.pk %}">Back</a><button type="button" class="btn btn-primary" data-print>Print</button></div>
+  </div>
+  <dl class="kv">
+    <dt>Venue</dt><dd>{{ activity.venue|default:"Not set" }}</dd>
+    <dt>Resource person</dt><dd>{{ activity.resource_person|default:"Not set" }}</dd>
+    <dt>Owner</dt><dd>{{ activity.owner.name }}</dd>
+    {% if activity.notes %}<dt>Notes</dt><dd>{{ activity.notes|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  {% include "planner/_clashes.html" %}
+  <h2>Checklist{% if progress.total %} · {{ progress.done }} of {{ progress.total }} done{% endif %}</h2>
+  {% if progress.total %}{% include "planner/_checklist.html" with interactive=False %}{% else %}<p class="muted">No checklist.</p>{% endif %}
+</main>
+{% endblock %}

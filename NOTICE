@@ -1,0 +1,24 @@
+Prashikshan OS
+Copyright 2026 Dheeraj Bharti
+
+Prashikshan OS — created by Dheeraj Bharti
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled in this repository (shipped inside the application image):
+  three.js r170         MIT License, Copyright 2010-2024 three.js authors
+                        app/static/vendor/three/ (licence: LICENSES/MIT-three.js.txt)
+
+The appliance runs these separately distributed components, each under its
+own licence, unmodified, from their official container images:
+  PostgreSQL            PostgreSQL License
+  Caddy                 Apache License 2.0
+  Python                Python Software Foundation License
+Full edition only:
+  Keycloak              Apache License 2.0
+  Mattermost Team Edition  MIT-licensed binaries (see the Mattermost licence notice)
+  Vaultwarden           GNU AGPL v3.0
+  Samba (test directory only)  GNU GPL v3.0
+Python packages used by the application are listed in app/requirements.txt;
+their licences travel with them inside the application image.
+Licence texts and where to get each component's source: LICENSES/README.md.

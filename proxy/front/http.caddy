@@ -1,0 +1,24 @@
+# Front door without a certificate (TLS_MODE=http): standalone edition only, for a closed
+# network where nobody can intercept traffic. Chosen in Admin -> Certificate (Super Admin,
+# explicit tick, audited) or by scripts/apply-certificate.sh --plain-http. Sign-in cookies
+# lose their Secure flag (INSECURE_COOKIES from PLAIN_HTTP in docker-compose.yml).
+# Never used by the full edition: the vault and sign-on need HTTPS, so the scripts refuse it
+# and this file does not import the full edition's sites.
+
+http://training.{$BASE_DOMAIN} {
+	encode gzip
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		?X-Frame-Options "SAMEORIGIN"
+		-Server
+		-X-Powered-By
+	}
+	import training_app
+}
+
+# Any other name or address on port 80: send it to the training site.
+http:// {
+	redir http://training.{$BASE_DOMAIN}{uri} 302
+}

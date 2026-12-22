@@ -1,0 +1,31 @@
+# Prashikshan OS (full edition): make the sign-on server trust the directory CA certificate
+# uploaded in Admin -> Directory sign-on. Installed by scripts/install.sh (@ROOT@ filled in there).
+# Started only by prashikshan-directory-ca.path. One fixed command: the script reads the one
+# fixed file itself, as the app's user, checks it is certificates only, installs a root-owned copy
+# and restarts only the sso service.
+[Unit]
+Description=Prashikshan OS: trust the directory CA certificate uploaded in the app
+After=docker.service
+Requires=docker.service
+# At most five runs in ten minutes, whatever the app writes.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart="@ROOT@/scripts/directory-ca.sh"
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+# Sandboxing that costs the script nothing (it needs docker, its own folders and setpriv only).
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+TimeoutStartSec=900

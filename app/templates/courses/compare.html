@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Compare {{ course.code }}{% endblock %}
+{% block heading %}Compare versions of {{ course.code }}{% endblock %}
+{% block subtitle %}<p>What changed between two versions of {{ course.title }}. Topics are matched by their title.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-quiet" href="{% url 'courses:detail' course.code %}">Back to the course</a>{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+<form method="get" class="row" data-tour="course-version">
+  <div class="field"><label for="cmp-a">Older version</label>
+    <select id="cmp-a" name="a">{% for v in versions %}<option value="{{ v.label }}"{% if v == old %} selected{% endif %}>{{ v.label }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="cmp-b">Newer version</label>
+    <select id="cmp-b" name="b">{% for v in versions %}<option value="{{ v.label }}"{% if v == new %} selected{% endif %}>{{ v.label }}</option>{% endfor %}</select></div>
+  <button type="submit" class="btn btn-primary">Compare</button>
+</form>
+{% if same_version %}
+<div class="banner is-info">Choose two different versions to compare.</div>
+{% else %}
+<div class="stats">
+  <div class="stat"><span class="stat-label">Same</span><span class="stat-value">{{ counts.same }}</span></div>
+  <div class="stat"><span class="stat-label">Changed</span><span class="stat-value">{{ counts.changed }}</span></div>
+  <div class="stat"><span class="stat-label">Added</span><span class="stat-value">{{ counts.added }}</span></div>
+  <div class="stat"><span class="stat-label">Removed</span><span class="stat-value">{{ counts.removed }}</span></div>
+</div>
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Result</th><th>Week and day</th><th>Topic</th><th>What changed</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{% if item.status == "same" %}<span class="pill is-muted">Same</span>{% elif item.status == "changed" %}<span class="pill is-info">Changed</span>{% elif item.status == "added" %}<span class="pill is-ok">Added</span>{% else %}<span class="pill is-danger">Removed</span>{% endif %}</td>
+        {% with row=item.new|default:item.old %}
+        <td class="nowrap">Week {{ row.week.number }}, day {{ row.day }}</td>
+        <td>{% if item.status == "removed" %}<span class="diff-old">{{ row.topic }}</span>{% else %}{{ row.topic }}{% endif %}</td>
+        {% endwith %}
+        <td>{% if item.what %}{{ item.what|join:"; " }}{% elif item.status == "added" %}New in {{ new.label }}{% elif item.status == "removed" %}Not in {{ new.label }}{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted">Neither version has topics yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

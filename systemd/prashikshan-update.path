@@ -1,0 +1,13 @@
+# Prashikshan OS: watch for an update request from Admin -> Updates (one file in
+# <data root>/app/updates/requests/). Installed and enabled by scripts/install.sh.
+[Unit]
+Description=Prashikshan OS: watch for an update requested in the app
+
+[Path]
+DirectoryNotEmpty=@DATA@/app/updates/requests
+Unit=prashikshan-update.service
+TriggerLimitIntervalSec=60
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=paths.target

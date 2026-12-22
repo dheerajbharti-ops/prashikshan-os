@@ -1,0 +1,10 @@
+<section class="card stack" data-tour="health-directory">
+  <h2>Directory sign-on</h2>
+  <p><span class="pill {{ state_pill }}">{{ state_word }}</span> {% if obj.connection_url %}{{ obj.connection_url }}{% else %}Directory as set up by the installer.{% endif %}</p>
+  {% include "ops/directory_status.html" %}
+  <form method="post" action="{% url 'ops:directory_sync' %}" class="form-actions">{% csrf_token %}
+    <input type="hidden" name="back" value="health">
+    <button type="submit" class="btn btn-sm">Sync now</button>
+    <a class="btn btn-sm btn-quiet" href="{% url 'ops:directory' %}">Open directory sign-on</a>
+  </form>
+</section>

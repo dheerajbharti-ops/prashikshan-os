@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Tasks{% endblock %}
+{% block heading %}Tasks{% endblock %}
+{% block subtitle %}<p>{% if scope == "all" %}Every task in the organisation.{% else %}Tasks you raised or that are assigned to you.{% endif %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'tasks:new' %}" data-tour="task-new">New task</a>{% endblock %}
+{% block content %}
+{% include "planner/tasks/_tabs.html" with tab="list" %}
+<form method="get" class="row no-print" aria-label="Filter tasks">
+  {% if sees_all %}
+  <label class="visually-hidden" for="f-scope">Whose tasks</label>
+  <select class="input" id="f-scope" name="scope">
+    <option value="mine"{% if scope == "mine" %} selected{% endif %}>My tasks</option>
+    <option value="all"{% if scope == "all" %} selected{% endif %}>All tasks</option>
+  </select>
+  <label class="visually-hidden" for="f-assignee">Assignee</label>
+  <select class="input" id="f-assignee" name="assignee">
+    <option value="">Anyone</option>
+    {% for p in people %}<option value="{{ p.username }}"{% if assignee == p.username %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <label class="visually-hidden" for="f-status">Status</label>
+  <select class="input" id="f-status" name="status">
+    <option value="open"{% if status == "open" %} selected{% endif %}>Open</option>
+    <option value="overdue"{% if status == "overdue" %} selected{% endif %}>Overdue</option>
+    {% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    <option value="any"{% if status == "any" %} selected{% endif %}>Any status</option>
+  </select>
+  <label class="visually-hidden" for="f-dept">{% term "department" %}</label>
+  <select class="input" id="f-dept" name="department">
+    <option value="">Every {% term "department" "lower" %}</option>
+    {% for d in departments %}<option value="{{ d.code }}"{% if department == d.code %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  {% if tags %}
+  <label class="visually-hidden" for="f-tag">Tag</label>
+  <select class="input" id="f-tag" name="tag">
+    <option value="">Any tag</option>
+    {% for t in tags %}<option value="{{ t.name }}"{% if tag == t.name %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <button type="submit" class="btn btn-quiet">Show</button>
+  {% if filtered or scope == "all" %}<a class="btn btn-quiet" href="{% url 'tasks:index' %}">Clear</a>{% endif %}
+</form>
+{% if tasks %}
+<div class="tabs" role="tablist" aria-label="Task views">
+  <button type="button" class="tab" id="tab-table" aria-controls="panel-table" aria-selected="true">List</button>
+  <button type="button" class="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false">Timeline</button>
+</div>
+<div id="panel-table">{% include "planner/tasks/_table.html" %}</div>
+<div id="panel-timeline" hidden>
+  {% if gantt %}
+  <div class="gantt" aria-label="Start to {% term 'task.target_date' %} for each task">
+    <div class="gantt-row gantt-scale"><span class="gantt-label"></span><div class="gantt-track">{% for tk in gantt.ticks %}<span class="gantt-tick" data-left="{{ tk.left }}">{{ tk.label }}</span>{% endfor %}<span class="gantt-now" data-left="{{ gantt.now }}" title="Today"></span></div></div>
+    {% for b in gantt.bars %}
+    <div class="gantt-row">
+      <span class="gantt-label" title="{{ b.task.title }}">{{ b.task.code }}</span>
+      <div class="gantt-track"><a class="gantt-bar" href="{% url 'tasks:detail' b.task.code %}" data-left="{{ b.left }}" data-width="{{ b.width }}" title="{{ b.task.title }}: {{ b.task.start_date|date:'j M' }} to {{ b.task.target_date|date:'j M' }}">{{ b.task.progress }}% {{ b.task.title }}{% if b.task.is_overdue %} (overdue){% endif %}</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small">Each bar runs from the start date to the {% term "task.target_date" "lower" %}. The dashed line is today.</p>
+  {% endif %}
+</div>
+{% elif filtered %}
+{% include "partials/empty.html" with title="No tasks match" text="Nothing matches these filters. Clear them to see your open tasks." %}
+{% else %}
+{% url 'tasks:new' as new_url %}
+{% include "partials/empty.html" with title="No open tasks" text="Tasks track a piece of work to a {term:task.target_date:lower}, with short updates along the way. Create one to get started." action_url=new_url action_label="New task" %}
+{% endif %}
+{% endblock %}

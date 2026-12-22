@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Help{% endblock %}
+{% block extra_head %}<script src="{% static 'guide/guide.js' %}" defer></script>{% endblock %}
+{% block heading %}Help{% endblock %}
+{% block subtitle %}<p class="muted">Short guides for your role. The <strong>?</strong> at the top of any page opens the guide for that page.</p>{% endblock %}
+{% block page_actions %}{% if user.is_super_admin %}<a class="btn btn-quiet" href="{% url 'guide:edit' %}">Edit help</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if missing %}<div class="banner is-info">There is no separate guide for that page yet. Everything written for your role is listed below.</div>{% endif %}
+
+  {% if tours %}
+  <section class="card stack" data-tour="help-tour">
+    <h2>Show me around</h2>
+    <p>A two-minute tour that points at each thing to click.</p>
+    <div class="row">
+      {% for t in tours %}
+      <button type="button" class="btn{% if forloop.first %} btn-primary{% endif %}" data-tour-start="#tour-steps-{{ t.audience }}" data-tour-ack-url="{{ ack_url }}?flow={{ t.audience }}">{% if tours|length > 1 %}{{ t.label }} tour{% else %}Start the tour{% endif %}</button>
+      {% endfor %}
+    </div>
+  </section>
+  {% for t in tours %}{{ t.steps|json_script:t.script_id }}{% endfor %}
+  {% endif %}
+
+  {% if groups %}
+  <form class="row" role="search" data-tour="help-search">
+    <label class="visually-hidden" for="help-q">Search help</label>
+    <input class="input" type="search" id="help-q" placeholder="Search help, for example leave" autocomplete="off" data-help-search>
+  </form>
+  <p class="muted" data-help-none hidden>Nothing matches. Try one word, such as task, leave or backup.</p>
+
+  {% for g in groups %}
+  <section class="stack" data-help-group>
+    {% if groups|length > 1 %}<h2>For {{ g.plural }}</h2>{% endif %}
+    {% if g.topics %}
+    <ul class="list">
+      {% for t in g.topics %}
+      <li data-help-title="{{ t.title }}"><div class="list-main"><a class="list-title" href="{% url 'guide:topic' t.slug %}">{{ t.title }}</a></div></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if g.faqs %}
+    <h3>Common questions</h3>
+    {% for f in g.faqs %}
+    <details class="card" data-help-title="{{ f.question }}">
+      <summary>{{ f.question }}</summary>
+      <p>{{ f.answer|linebreaksbr }}</p>
+    </details>
+    {% endfor %}
+    {% endif %}
+  </section>
+  {% endfor %}
+  {% else %}
+  <div class="empty">
+    <h2>Help has not been loaded yet</h2>
+    {% if user.is_super_admin %}<p>Help pages and tours are loaded with the starting data. Load the standard ones now.</p>
+    <form method="post" action="{% url 'guide:seed' %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Load the standard help</button></form>
+    {% else %}<p>Guides for your role will appear here. Ask your administrator to load the help pages.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if show_audit %}<p><a href="{% url 'ops:audit' %}">Open the audit trail</a> to see who changed what.</p>{% endif %}
+  <p class="small"><a href="{% url 'guide:about' %}">About {{ site.product_name }}</a></p>
+</div>
+{% endblock %}

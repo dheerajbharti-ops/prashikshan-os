@@ -1,0 +1,32 @@
+/* The footer line (product, version, licence link): small and muted, readable (muted ink is checked at 4.5:1), printed with the page. */
+.attribution {
+  margin: var(--sp-6, 2rem) 0 0;
+  padding: 0.75rem 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--ink-3);
+  text-align: center;
+}
+.attribution a { color: inherit; text-decoration: underline; }
+.attribution a:hover { color: var(--ink-2); }
+.landing > .attribution {
+  /* in the flow under the sign-in panel, clear of the footer words pinned to the bottom edge */
+  margin: var(--sp-5) 0 0;
+  padding: 0;
+  text-align: left;
+  position: relative;
+  z-index: 2;
+  color: var(--ink-2);
+}
+.about-notice {
+  white-space: pre-wrap;
+  margin: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+@media print {
+  .attribution { color: #444; margin-top: 1rem; padding: 0.25rem 0; font-size: 0.7rem; }
+}
+.licence-full > summary { cursor: pointer; }
+.licence-full .about-notice { max-height: 24rem; overflow: auto; margin-top: var(--sp-3, 0.75rem); }

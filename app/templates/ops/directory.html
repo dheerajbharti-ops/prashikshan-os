@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Directory sign-on{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:index' %}">← Admin</a>
+  <h1>Directory sign-on</h1>
+  <p class="muted">Let people sign in with their organisation account from Windows Active Directory (or any LDAP directory). Step {{ step }} of 4. Sign-on now: <span class="pill {{ state_pill }}">{{ state_word }}</span></p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <ol class="steps" data-tour="directory-steps">
+    {% for n, label in steps %}<li class="step{% if n < step %} is-done{% endif %}"{% if n == step %} aria-current="step"{% endif %}><a href="{% url 'ops:directory_step' n %}">{{ label }}</a></li>{% endfor %}
+  </ol>
+  {% if problem %}<div class="banner is-danger" role="alert"><span>{{ problem }}</span></div>{% endif %}
+
+  {% if step == 1 %}
+  <div class="card stack">
+    <h2>1. Connect to the directory</h2>
+    <p>Tell this system where your directory is and which read-only account it may use to read people and groups. Nothing in the directory is ever changed. Select <strong>Test connection</strong> first; <strong>Save and continue</strong> hands the settings to the sign-on server and reads people and groups.</p>
+    {% if unsaved and live %}<div class="banner is-info"><span>The values below differ from those in use. They take effect when you select Save and continue.</span></div>{% endif %}
+  </div>
+  <form method="post" class="form card stack" novalidate>{% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    {% include "partials/field.html" with field=form.connection_url %}
+    {% include "partials/field.html" with field=form.domain %}
+    {% include "partials/field.html" with field=form.bind_account %}
+    {% include "partials/field.html" with field=form.password %}
+    {% include "partials/field.html" with field=form.users_dn %}
+    {% include "partials/field.html" with field=form.groups_dn %}
+    <div class="banner is-warn"><span>Use <strong>ldaps://</strong>. Plain <strong>ldap://</strong> works only with the tick below, because the service account's password then travels unencrypted.</span></div>
+    {% include "partials/field.html" with field=form.allow_plain %}
+    {% if form.apply_now %}{% include "partials/field.html" with field=form.apply_now %}{% endif %}
+    <div class="form-actions">
+      <button type="submit" name="action" value="test" class="btn" data-tour="directory-test">Test connection</button>
+      <button type="submit" name="action" value="save" class="btn btn-primary">Save and continue</button>
+    </div>
+  </form>
+  {% if test.at %}
+  <section class="card stack" id="test" aria-live="polite">
+    <h2>Test result</h2>
+    <dl class="kv">
+      <dt>Reached the directory</dt><dd>{% if test.reached %}<span class="pill is-ok">Yes</span>{% else %}<span class="pill is-danger">No</span>{% endif %}</dd>
+      <dt>Signed in with the service account</dt><dd>{% if test.signed_in %}<span class="pill is-ok">Yes</span>{% elif test.reached %}<span class="pill is-danger">No</span>{% else %}<span class="pill is-muted">Not tried</span>{% endif %}</dd>
+      {% if test.people is not None %}<dt>Found</dt><dd>{{ test.people }} people and {{ test.groups }} groups</dd>{% endif %}
+    </dl>
+    {% if test.problem %}<div class="banner is-danger" role="alert"><span>{{ test.problem }}</span></div>{% endif %}
+    {% if test.note %}<p class="hint">{{ test.note }}</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="card stack">
+    <h2>Directory's CA certificate (for ldaps://)</h2>
+    <p>If the test says the certificate is not trusted, upload the certificate of the authority that issued the directory servers' certificates. It is public, not a secret.</p>
+    {% if ca %}<dl class="kv"><dt>Saved</dt><dd>{{ ca.subject }}</dd><dt>Valid until</dt><dd>{{ ca.until }}</dd><dt>Fingerprint (SHA-256)</dt><dd><code>{{ ca.fingerprint }}</code></dd></dl>
+    <p class="hint">The sign-on server trusts a newly saved certificate after its next restart. Then select Test connection again.</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
+      {% include "partials/field.html" with field=ca_form.certificate %}
+      <div class="form-actions"><button type="submit" name="action" value="upload_ca" class="btn">Upload certificate</button></div>
+    </form>
+  </section>
+
+  {% elif step == 2 %}
+  <div class="card stack">
+    <h2>2. Choose groups for each role</h2>
+    <p>Tick the directory groups whose members get each role. A person in several ticked groups gets the highest role; {% term "flag.supervisor" %} and {% term "flag.coordinator" %} come with the {% term "tier.instructor" %} role. Nothing changes for anyone until you turn sign-on on (or apply the changes) in step 4.</p>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Role</th><th scope="col">Groups chosen</th><th scope="col" class="num">People</th></tr></thead>
+    <tbody>{% for lv in level_rows %}<tr><td><strong>{{ lv.label }}</strong><br><span class="small muted">{{ lv.help }}</span></td><td>{{ lv.groups|join:", "|default:"None" }}</td><td class="num">{% if lv.people is not None %}{{ lv.people }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form method="get" class="row" role="search">
+    <label class="visually-hidden" for="group-q">Search groups</label>
+    <input class="input" type="search" id="group-q" name="q" value="{{ query }}" placeholder="Search the directory's groups">
+    <button type="submit" class="btn btn-quiet">Search</button>
+    {% if query %}<a class="btn btn-quiet" href="{% url 'ops:directory_step' 2 %}">Clear</a>{% endif %}
+  </form>
+  <form method="post" class="stack" novalidate data-tour="directory-groups">{% csrf_token %}
+    {% for value in kept %}<input type="hidden" name="pick" value="{{ value }}">{% endfor %}
+    {% if shown %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Directory group</th><th scope="col" class="num">Members</th>{% for lv in levels %}<th scope="col">{{ lv.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for g in shown %}
+        <tr><td>{{ g.name }}{% if g.missing %} <span class="pill is-warn">Not in the directory</span>{% endif %}</td>
+          <td class="num">{% if g.count is not None %}{{ g.count }}{% else %}–{% endif %}</td>
+          {% for lv in levels %}<td><label class="checkbox"><input type="checkbox" name="pick" value="{{ lv.key }}|{{ g.name }}"{% if lv.key in g.levels %} checked{% endif %}><span class="visually-hidden">{{ lv.label }}: {{ g.name }}</span></label></td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">Showing {{ shown|length }} of {{ total }} group{{ total|pluralize }}.</p>
+    {% else %}
+    <div class="empty"><h2>No groups to show</h2><p>{% if query %}No group name contains “{{ query }}”.{% else %}The sign-on server has no groups from the directory yet. Check “Where groups are” in step 1 and save it again.{% endif %}</p></div>
+    {% endif %}
+    <div class="banner is-danger"><span>{% term "tier.super_admin" %} gives full control of the system, including this page. Choose a small group that only directory administrators can change.</span></div>
+    <div class="field"><label class="checkbox"><input type="checkbox" name="confirm_admin" value="1"> <span>I confirm the groups ticked for {% term "tier.super_admin" %}{% if admin_added %} (new: {{ admin_added|join:", " }}){% endif %}</span></label>
+      <p class="hint">Needed whenever a group is newly given {% term "tier.super_admin" %}.</p></div>
+    <div class="form-actions">
+      <a class="btn btn-quiet" href="{% url 'ops:directory_step' 1 %}">Back</a>
+      <button type="submit" name="save" value="1" class="btn">Save</button>
+      <button type="submit" name="next" value="1" class="btn btn-primary">Save and continue</button>
+    </div>
+  </form>
+
+  {% elif step == 3 %}
+  <div class="card stack">
+    <h2>3. Try it</h2>
+    <p>Type a person's directory user name to see the role they would get with the groups you chose, and why. Nobody is signed in by this.</p>
+  </div>
+  <form method="post" class="form card stack" novalidate data-tour="directory-try">{% csrf_token %}
+    {% include "partials/field.html" with field=form.username %}
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Show their role</button></div>
+  </form>
+  {% if result %}
+  <section class="card stack" aria-live="polite">
+    {% if not result.found %}
+    <div class="banner is-warn" role="status"><span>No one called “{{ result.username }}” was found in the directory (within “Where people are”). Check the spelling, or the folder in step 1.</span></div>
+    {% else %}
+    <div class="banner {% if result.has_role %}is-ok{% else %}is-warn{% endif %}" role="status"><span><strong>{{ result.name }}</strong> ({{ result.username }}) would sign in as <strong>{{ result.role }}</strong>.</span></div>
+    <dl class="kv">
+      <dt>Why</dt><dd>{% for w in result.why %}{{ w.group }} gives {{ w.role }}{% if not forloop.last %}; {% endif %}{% empty %}None of their groups is chosen in step 2.{% endfor %}</dd>
+      <dt>Their directory groups</dt><dd>{{ result.groups|join:", "|default:"None" }}</dd>
+      <dt>With the mappings in use now</dt><dd>{{ result.now_role }}{% if not result.same %} <span class="pill is-info">Changes</span>{% endif %}</dd>
+      {% if not result.enabled %}<dt>Account</dt><dd><span class="pill is-warn">Disabled</span> They cannot sign in until the directory enables them.</dd>{% endif %}
+    </dl>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if account_url %}<p>To check a password as well, open <a href="{{ account_url }}" target="_blank" rel="noopener noreferrer">Test sign-in</a> in a new tab and sign in there as that person. It opens their sign-on account page only; it does not sign them in here. Close the tab afterwards.</p>{% endif %}
+  <div class="form-actions"><a class="btn btn-quiet" href="{% url 'ops:directory_step' 2 %}">Back</a><a class="btn btn-primary" href="{% url 'ops:directory_step' 4 %}">Continue</a></div>
+
+  {% elif step == 4 %}
+  <div class="card stack">
+    <h2>4. {% if is_on %}Sign-on is on{% else %}Turn on{% endif %}</h2>
+    <dl class="kv">
+      <dt>Directory</dt><dd>{{ obj.connection_url|default:"Not connected" }}{% if obj.is_plain %} <span class="pill is-warn">Unencrypted</span>{% endif %}</dd>
+      <dt>Where people are</dt><dd>{{ obj.users_dn|default:"–" }}</dd>
+      <dt>Where groups are</dt><dd>{{ obj.groups_dn|default:"–" }}</dd>
+      {% for lv in level_rows %}<dt>{{ lv.label }}</dt><dd>{{ lv.groups|join:", "|default:"None" }}{% if lv.people is not None %} · {{ lv.people }} {{ lv.people|pluralize:"person,people" }}{% endif %}</dd>{% endfor %}
+      <dt>Local {% term "tier.super_admin" %} accounts</dt><dd>{{ local_admins }}{% if not local_admins %} <span class="pill is-warn">Create one under Users before you rely on sign-on</span>{% endif %}</dd>
+    </dl>
+  </div>
+  {% if not is_on %}
+  <section class="card stack" data-tour="directory-turn-on">
+    <p>Turning on makes the sign-in page show <strong>Sign in with your organisation account</strong>, with the local sign-in link beneath it for local accounts and emergencies. The groups above start giving roles at once.</p>
+    {% if blockers %}<div class="banner is-warn"><span>{{ blockers|join:" " }}</span></div>{% endif %}
+    <form method="post" class="form-actions">{% csrf_token %}
+      <a class="btn btn-quiet" href="{% url 'ops:directory_step' 3 %}">Back</a>
+      <button type="submit" name="action" value="turn_on" class="btn btn-primary"{% if blockers %} disabled{% endif %}>Turn on sign-on</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="card stack" data-tour="directory-turn-on">
+    <h2>Changes waiting</h2>
+    {% if preview %}
+      {% if preview.same %}<p>The groups chosen in step 2 are the ones in use. To change them, go back to step 2.</p>
+      {% else %}
+      <div class="banner is-info" role="status"><span>{{ preview.count }} {{ preview.count|pluralize:"person,people" }} would change role ({{ preview.rows_added }} group{{ preview.rows_added|pluralize }} added, {{ preview.rows_changed }} changed, {{ preview.rows_removed }} removed).</span></div>
+      {% if preview.changes %}<div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Person</th><th scope="col">Role now</th><th scope="col">Role after</th></tr></thead>
+        <tbody>{% for c in preview.changes|slice:":50" %}<tr><td>{{ c.name }} <span class="small muted">{{ c.username }}</span></td><td>{{ c.before }}</td><td>{{ c.after }}</td></tr>{% endfor %}</tbody>
+      </table></div>{% if preview.count > 50 %}<p class="hint">The first 50 are listed.</p>{% endif %}{% endif %}
+      {% if blockers %}<div class="banner is-warn"><span>{{ blockers|join:" " }}</span></div>{% endif %}
+      <form method="post" class="form-actions">{% csrf_token %}
+        <button type="submit" name="action" value="apply" class="btn btn-primary" data-confirm="Apply the new group choices? {{ preview.count }} {{ preview.count|pluralize:'person,people' }} change role at once."{% if blockers %} disabled{% endif %}>Apply changes</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+  <section class="card stack">
+    <h2>Keep in step with the directory</h2>
+    <p>The sign-on server reads changed people every 15 minutes, and this system refreshes everyone each night. <strong>Sync now</strong> does it at once, for example after someone was added to a group.</p>
+    {% include "ops/directory_status.html" %}
+    <form method="post" class="form-actions">{% csrf_token %}
+      <button type="submit" name="action" value="sync" class="btn" data-tour="directory-sync">Sync now</button>
+    </form>
+  </section>
+  {% if is_on %}
+  <section class="card stack">
+    <h2>Turn off</h2>
+    <p>Turning off returns the sign-in page to local accounts only and signs out everyone who came in through the directory. The connection and the groups are kept, so you can turn it back on here.</p>
+    <form method="post" class="form-actions">{% csrf_token %}
+      <button type="submit" name="action" value="turn_off" class="btn btn-danger" data-confirm="Turn off directory sign-on? Everyone signed in through the directory is signed out now, and only local accounts can sign in.">Turn off sign-on</button>
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

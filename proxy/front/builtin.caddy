@@ -1,0 +1,54 @@
+# Front door with the built-in certificate (TLS_MODE=builtin, the default).
+# Imported by proxy/Caddyfile; uses its (tls_and_headers) and (training_app) snippets.
+
+training.{$BASE_DOMAIN} {
+	import tls_and_headers
+	# A one-pixel image the helper page on port 80 loads over HTTPS: it loads only when
+	# the browser already trusts this server's certificate.
+	handle /.well-known/trust-probe.svg {
+		header Content-Type "image/svg+xml"
+		header Cache-Control "no-store"
+		respond "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>" 200
+	}
+	handle {
+		import training_app
+	}
+}
+
+# Full edition sites (sso., chat., vault.), when present.
+import /etc/caddy/sites.d/*.caddy
+
+# Port 80, training.: the "Trust this server" helper page and the root certificate, and
+# nothing else (no cookies, no app). Everything else goes to HTTPS. The files are written
+# by scripts/apply-certificate.sh (and install.sh) into the data folder, certs/public/.
+http://training.{$BASE_DOMAIN} {
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://training.{$BASE_DOMAIN}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cache-Control "no-store"
+		-Server
+	}
+	@page path / /helper.css /helper.js
+	handle @page {
+		root * /certs/public/helper
+		rewrite / /index.html
+		file_server
+	}
+	handle /root-certificate.crt {
+		root * /certs/public
+		rewrite * /root.crt
+		header Content-Type "application/x-x509-ca-cert"
+		header Content-Disposition "attachment; filename=\"training-server-root.crt\""
+		file_server
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}
+
+# Any other plain-HTTP request: send it to HTTPS.
+http:// {
+	redir https://{host}{uri} permanent
+}

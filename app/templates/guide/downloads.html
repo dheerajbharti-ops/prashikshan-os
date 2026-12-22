@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Downloads{% endblock %}
+{% block heading %}Downloads{% endblock %}
+{% block subtitle %}<p class="muted">Programs and add-ons for your computer. This server holds them itself: nothing is fetched from the internet.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if not has_kit %}
+  <div class="banner is-warn">The client kit has not been added to this server yet.{% if is_super_admin %} Make it on a connected computer with <strong>scripts/make-client-kit.sh</strong>, carry the folder across and copy it into the server's data folder as <strong>{{ kit_folder }}</strong>. Details are in <a href="{% url 'guide:topic' 'client-kit' %}">the help page</a>.{% else %} Ask your administrator or IT.{% endif %}</div>
+  {% endif %}
+
+  {% if items %}
+  <section class="stack" data-tour="downloads-files">
+    <h2>For your computer</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">What</th><th scope="col">Version</th><th scope="col">Size</th><th scope="col">SHA-256</th><th scope="col">Licence</th><th scope="col"><span class="visually-hidden">Download</span></th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <th scope="row">{{ item.title }}<br><span class="muted small">{{ item.note }}</span><br><span class="muted small">{{ item.file }}</span></th>
+          <td>{% if item.version %}{{ item.version }}{% else %}<span class="muted">not recorded</span>{% endif %}</td>
+          <td>{{ item.size|filesizeformat }}</td>
+          <td><code class="small">{{ item.sha256 }}</code></td>
+          <td>{{ item.licence }}</td>
+          <td>{% if item.present %}<a class="btn btn-sm" href="{{ item.url }}">Download</a>{% else %}<span class="pill is-warn">File missing</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="hint">To check a file, compare its SHA-256 with the value above (on Windows: <code>Get-FileHash &lt;file&gt;</code> in PowerShell).</p>
+  </section>
+
+  {% if vault_url %}
+  <section class="card stack">
+    <h2>The vault browser extension</h2>
+    <p>It fills in the sign-in for the {% term "lab" "lower" %} from the password vault. Install the one for your browser (Firefox or Edge), then point it at the vault:</p>
+    <ol>
+      <li><strong>Firefox:</strong> download the Firefox file above, open it in Firefox (or drag it into a Firefox window) and select <strong>Add</strong>. <strong>Edge:</strong> your IT team installs the Edge extension for you; ask them if it is not there.</li>
+      <li>Open the extension. On its sign-in screen choose <strong>Self-hosted</strong> (in some versions: the gear icon, then <strong>Self-hosted environment</strong>) and type the server address <strong>{{ vault_url }}</strong>, then <strong>Save</strong>.</li>
+      <li>Type your directory e-mail address and select <strong>Use single sign-on</strong>. The first time, choose a master password.</li>
+    </ol>
+    <p class="hint">Chrome and other browsers are not supported offline here. Phone apps cannot be used on this network (no app store, no push notices): use the browser on a computer.</p>
+  </section>
+  {% endif %}
+  {% if chat_url %}
+  <section class="card stack">
+    <h2>The chat desktop app (optional)</h2>
+    <p>Chat works fully in the browser, so you only need the app if you prefer it. Install the Windows file above, open it, add the server <strong>{{ chat_url }}</strong> and sign in with your directory account. Phone apps are not available on this network.</p>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  {% if is_super_admin %}
+  <section class="card stack" data-tour="downloads-it">
+    <h2>For IT: policy files and notes</h2>
+    {% if it_files %}
+    <p>Filled in with this server's own addresses when you download them. They install the vault extension on every PC, set the vault address, trust this server's certificate and bookmark the app.</p>
+    <ul class="list">{% for f in it_files %}<li><div class="list-main"><span class="list-title">{{ f.name }}</span></div><a class="btn btn-sm" href="{{ f.url }}">Download</a></li>{% endfor %}</ul>
+    {% if items %}<ul>
+      <li>Firefox: put <strong>policies.json</strong> in a folder named <strong>distribution</strong> inside Firefox's install folder, or load the same settings with Firefox's Group Policy templates. It installs the extension from this server.</li>
+      <li>Edge: use the <strong>ExtensionInstallForcelist</strong> policy with the entry in <strong>edge-extension-policy.reg</strong>. {% if edge_update_ready %}This server serves the update list Edge reads: <strong>{{ request.scheme }}://{{ request.get_host }}{% url 'downloads:edge_update' %}</strong>.{% else %}The update list needs the Edge file's version in the kit's manifest, which is not recorded yet: make the kit again with the script.{% endif %} Edge installs an extension from outside Microsoft's store only on a PC joined to your domain.</li>
+      <li>The notes file lists every step and what could not be tested.</li>
+    </ul>{% endif %}
+    {% else %}
+    <p class="muted">The IT pack is not in the kit folder yet. <strong>scripts/make-client-kit.sh</strong> adds it.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

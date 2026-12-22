@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Home{% endblock %}
+{% block extra_head %}<script type="module" src="{% static 'js/hero.js' %}"></script>{% if not user.is_student %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endif %}{% endblock %}
+{% block page_head %}
+<div class="hero hero-sm is-band">
+  <canvas class="hero-canvas" data-hero="home" aria-hidden="true"></canvas>
+  <h1>{% if user.is_student %}Your course{% else %}What needs you now{% endif %}</h1>
+  <p class="hero-note">{{ user.name }}</p>
+</div>
+{% endblock %}
+{% block content %}
+{% if launch %}
+<div class="launch" data-tour="launch">
+  {% for item in launch %}<a class="launch-btn" href="{{ item.url }}" target="_blank" rel="noopener" data-tour="{{ item.tour }}"><strong>{{ item.label }}</strong><span>{{ item.note }}<span class="visually-hidden"> (opens in a new tab)</span></span></a>{% endfor %}
+</div>
+{% elif not_enrolled %}
+<p class="muted" data-no-launch>You'll see your course links once you are enrolled.</p>
+{% endif %}
+{% if switchable %}
+<div class="row is-spread switch-row">
+  <p class="muted small">{% if detail %}Each item with its list in full.{% else %}Each item with how many and one link.{% endif %}</p>
+  {% include "partials/detail_switch.html" with on=detail tour="home-detail" %}
+</div>
+{% endif %}
+{% for section in sections %}
+<section data-home="{{ section.key }}">{{ section.html }}</section>
+{% empty %}
+{% if not launch %}
+{% include "partials/empty.html" with title="Nothing needs you right now" text="Things that need your attention will appear here." %}
+{% endif %}
+{% endfor %}
+{% endblock %}

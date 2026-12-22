@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Health{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div><a class="back-link" href="{% url 'ops:index' %}">← Admin</a><h1>Health</h1><p class="muted">Checked just now.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="?recheck=1">Check again</a></div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="banner {% if state == 'ok' %}is-ok{% elif state == 'warn' %}is-warn{% else %}is-danger{% endif %}" role="status">
+  {% if state == "ok" %}Everything is working.{% elif state == "warn" %}Working, with something to look at below.{% else %}Something needs fixing now. See the lines marked Problem.{% endif %}
+</div>
+<ul class="list" data-tour="health-list">
+  {% for c in checks %}
+  <li>
+    <div class="list-main"><span class="list-title">{{ c.name }}</span><span class="list-meta">{{ c.detail }}</span></div>
+    <span class="pill {{ c.pill }}">{{ c.word }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% load directory_tags %}{% directory_health_card %}
+{% include "ops/certificate_health.html" %}
+{% if integrity_files %}
+<section class="card stack">
+  <h2>Program files that differ</h2>
+  <ul>{% for name in integrity_files %}<li><code>{{ name }}</code></li>{% endfor %}</ul>
+  <p class="hint">Up to 20 are shown. If the system was updated on purpose, rebuild it so a new integrity list is written.</p>
+</section>
+{% endif %}
+{% endblock %}

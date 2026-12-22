@@ -1,0 +1,6 @@
+<ul class="list">
+  {% for day in timetable %}
+  <li><div class="list-main"><span class="list-title">{{ day.date|date:"l d M" }}</span>
+    <span class="list-meta">{% for r in day.rows %}{{ r.title }}{% if r.periods %} ({{ r.periods }}){% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div></li>
+  {% endfor %}
+</ul>

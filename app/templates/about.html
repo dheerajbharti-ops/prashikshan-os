@@ -1,0 +1,62 @@
+{% extends layout %}
+{% block title %}Licence{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'guide:index' %}">&larr; Help</a>
+  <h1>Licence and credits</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}<div class="card stack">{% else %}<h1>Licence and credits</h1><a class="back-link" href="{% url 'login' %}">&larr; Sign in</a>{% endif %}
+<section class="stack is-tight" id="product">
+  <h2>Product</h2>
+  <dl class="kv">
+    <dt>Name</dt><dd>{{ site.product_name }}{% if site.product_name != build.product %} (built on {{ build.product }}){% endif %}</dd>
+    <dt>Version</dt><dd>{{ build.version }}{% if build.build_ref %} ({{ build.build_ref }}){% endif %}</dd>
+    <dt>Edition</dt><dd>{{ build.edition|capfirst }}</dd>
+    <dt>Released</dt><dd>{{ build.build_date }}{% if build.development %} (development build){% endif %}</dd>
+    {% if installed_on %}<dt>Installed on</dt><dd>{{ installed_on }}</dd>{% endif %}
+  </dl>
+</section>
+<section class="stack is-tight" id="licence">
+  <h2>Licence</h2>
+  <p>{{ build.licence }}. In plain words: you may use, change and share this software freely. Keep the licence and the notice with any copy you pass on. It comes with no warranty.</p>
+  <details class="licence-full">
+    <summary>Full licence text</summary>
+    {% if licence_text %}<pre class="about-notice">{{ licence_text }}</pre>
+    {% else %}<p class="muted">The licence text is not bundled with this copy. It is the {{ build.licence }}, published at {{ licence_url }}.</p>{% endif %}
+  </details>
+</section>
+<section class="stack is-tight" id="developer">
+  <h2>Developed by</h2>
+  <p>Developed by {{ build.creator }}.</p>
+  <pre class="about-notice">{{ notice }}</pre>
+</section>
+<section class="stack is-tight" id="use">
+  <h2>Authorised use</h2>
+  <p>{% if site.org_name %}Licensed for use by {{ site.org_name }}.{% else %}Licensed for use under the terms above.{% endif %}
+  The organisation's own data, names and logos belong to the organisation. They are not part of the licensed software.</p>
+</section>
+<section class="stack is-tight" id="latest">
+  <h2>Latest version and how to check</h2>
+  <p>This copy: v{{ build.version }}, released {{ build.build_date }}.</p>
+  {% if is_super_admin %}
+  <p>Open <a href="{% url 'ops:updates' %}">Updates</a> to apply a newer release and to see the update history{% if last_update %}. The last update applied was on {{ last_update.time }}{% if last_update.to_version %} (to v{{ last_update.to_version }}){% endif %}{% else %}. No update has been applied on this server yet{% endif %}.</p>
+  {% load updates_tags %}{% get_updates_card 3 %}
+  {% else %}
+  <p>Ask your administrator whether a newer version is available.</p>
+  {% endif %}
+  {% if project_url %}<p>Latest releases are listed at <a href="{{ project_url }}" rel="noopener noreferrer">{{ project_url }}</a>. This server is offline, so it cannot check by itself.</p>{% endif %}
+</section>
+<section class="stack is-tight" id="third-party">
+  <h2>Third-party software</h2>
+  <p class="muted">These packages run inside the application. Each keeps its own licence, which travels with it.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Package</th><th scope="col">Version</th><th scope="col">Licence</th></tr></thead>
+    <tbody>{% for name, ver, licence in third_party %}
+      <tr><td>{{ name }}</td><td>{{ ver }}</td><td>{{ licence }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% if user.is_authenticated %}</div>{% endif %}
+{% endblock %}

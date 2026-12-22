@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Assignments{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:index' %}">← Capacity</a>{% endblock %}
+{% block heading %}Assignments{% endblock %}
+{% block subtitle %}<p class="muted">Choose {% term "batch" "a" %} to see who teaches each topic.</p>{% endblock %}
+{% block content %}
+{% if batches %}
+<ul class="list">
+  {% for b in batches %}
+  <li>
+    <div class="list-main"><span class="list-title">{{ b.code }}</span><span class="list-meta">{{ b.course_version.course.title }} · {{ b.start_date|date:"d M Y" }} to {{ b.end_date|date:"d M Y" }}</span></div>
+    <a class="btn btn-sm" href="{% url 'capacity:matrix' b.code %}{% if domain %}?domain={{ domain|urlencode }}{% endif %}">Open assignments</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+{% url 'batches:index' as batches_url %}
+{% include "partials/empty.html" with title="No current {term:batch:plural_lower}" text="Assignments appear once {term:batch:a} exists for a course." action_url=batches_url action_label="Go to {term:batch:plural}" %}
+{% endif %}
+{% endblock %}

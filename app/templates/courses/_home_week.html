@@ -1,0 +1,27 @@
+{% if waiting %}
+<section class="card stack" data-tour="student-timetable">
+  <h2>Your timetable</h2>
+  <p class="muted">You are enrolled in {{ waiting.code }}, but its dates are not confirmed yet. Your timetable appears here as soon as they are.</p>
+</section>
+{% else %}
+<section class="stack" data-tour="student-timetable">
+  <div class="row is-spread">
+    <h2>{% if this_week %}This week in {{ batch.code }}{% else %}Coming up in {{ batch.code }}{% endif %}</h2>
+    <a class="btn btn-quiet btn-sm" href="{% url 'courses:timetable' %}?batch={{ batch.code|urlencode }}">Full timetable</a>
+  </div>
+  {% if days %}
+  <ul class="list">
+    {% for d in days %}
+    <li>
+      <div class="list-main">
+        <span class="list-title">{{ d.date|date:"l j M" }}{% if d.date == today %} · today{% endif %}</span>
+        <span class="list-meta">{% for row in d.rows %}{{ row.topic }}{% if not forloop.last %}; {% endif %}{% endfor %}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Your course has finished. The full timetable stays available.</p>
+  {% endif %}
+</section>
+{% endif %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Import {{ spec.label|lower }}{% endblock %}
+{% block heading %}Import {{ spec.label|lower }}{% endblock %}
+{% block subtitle %}<p>{{ spec.purpose }}</p>{% endblock %}
+{% block page_actions %}{% if user.is_super_admin %}<a class="btn btn-quiet" href="{% url 'ingest:index' %}">All imports</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid-2">
+  {% if spec.key == "topic_links" %}
+  <section class="card stack">
+    <h2>1. Get the mapping sheet</h2>
+    <p>It lists the course topics, each with a suggested topic and how sure that suggestion is (high, check or none). Fill in the catalogue topic column, then save it as CSV (or upload the .xlsx file as it is).</p>
+    <div class="row" data-tour="import-template">
+      <a class="btn" href="{% url 'courses:catalogue_mapping' %}" download>Download the mapping sheet</a>
+      <a class="btn btn-quiet" href="{% url 'courses:catalogue_mapping' %}?rows=all" download>All rows, linked ones too</a>
+      <a class="btn btn-quiet" href="{% url 'courses:catalogue_topics' %}" download>Topic list</a>
+    </div>
+    <p class="hint">The sheet has only the course topics not linked yet; choose all rows to check or change links already made. High suggestions are filled in for you; check the rest. The topic list gives the name to write for each topic.</p>
+    <p class="hint">Rows are matched on the {{ spec.matched_on }}. Importing the same file twice changes nothing.</p>
+    {% for note in spec.notes %}<p class="hint">{{ note }}</p>{% endfor %}
+    <p class="hint"><a href="{% url 'ingest:download' spec.key 'template' %}" download>Blank template</a> · <a href="{% url 'ingest:download' spec.key 'sample' %}" download>A filled example</a></p>
+  </section>
+  {% else %}
+  <section class="card stack">
+    <h2>1. Get the template</h2>
+    <p>Open it in any spreadsheet program, fill one row per {% if spec.key == "syllabus" or spec.key == "catalogue" %}topic{% elif spec.key == "training_plan" %}{% term "batch" "lower" %}{% elif spec.key == "leave" %}period away{% elif spec.key == "activities" %}activity{% else %}person{% endif %}, then save it as CSV{% if spec.key == "catalogue" %} (or upload the .xlsx file as it is){% endif %}.</p>
+    <div class="row" data-tour="import-template">
+      <a class="btn" href="{% url 'ingest:download' spec.key 'template' %}" download>Download template</a>
+      <a class="btn btn-quiet" href="{% url 'ingest:download' spec.key 'sample' %}" download>Download a filled example</a>
+    </div>
+    <p class="hint">The template has the headings and one example row to show the formats. The example row starts with “# example:” and is never imported: type over it or leave it.</p>
+    <p class="hint">Rows are matched on the {{ spec.matched_on }}. Importing the same file twice changes nothing. Empty cells never clear what is already saved, and nothing is ever deleted.</p>
+    {% for note in spec.notes %}<p class="hint">{{ note }}</p>{% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="card stack">
+    <h2>2. Upload or paste</h2>
+    <form method="post" enctype="multipart/form-data" class="form" data-tour="import-upload" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "ingest/_upload_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Check the file</button>
+        <span class="muted small">Next you see what will change. Nothing is saved until you apply.</span>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="stack">
+  <h2>The columns</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Column</th><th>Needed?</th><th>What to write</th><th>Example</th></tr></thead>
+      <tbody>
+      {% for col in spec.columns %}{% if col.name != "sign_in" or features.sso %}
+        <tr>
+          <th scope="row"><code>{{ col.name }}</code></th>
+          <td>{% if col.required %}<span class="pill is-warn">Required</span>{% else %}<span class="pill is-muted">Optional</span>{% endif %}</td>
+          <td>{{ col.format }}</td>
+          <td><code>{{ col.example }}</code></td>
+        </tr>
+      {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Column names can be in any order and any capitals, but must be spelt as shown: a heading that is not recognised is pointed out before anything is saved. Commas, tabs or semicolons between columns all work. Dates may be written 2026-03-16, 16-03-2026 or 16/03/2026.</p>
+</section>
+{% endblock %}

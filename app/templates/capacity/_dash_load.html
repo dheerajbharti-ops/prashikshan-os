@@ -1,0 +1,10 @@
+{% comment %}One person's load this week (services.WeekLoad), stacked in words.
+Needs `wl`, `name`; optional `note` (items without planned hours).{% endcomment %}
+<li class="dash-load">
+  <div class="list-main">
+    <span class="list-title"><a href="{% url 'capacity:load_person' wl.user_id %}">{{ name }}</a> <span class="pill {{ wl.css }}">{{ wl.word }}</span></span>
+    <span class="list-meta">{{ wl.load|floatformat:"-1" }} of {{ wl.capacity }} periods ({{ wl.pct }}%): Teaching {{ wl.contact }} · Preparation and development {{ wl.prep_dev|floatformat:"-1" }} · Admin {{ wl.admin }} · Assigned duties {{ wl.duties|floatformat:"-1" }}</span>
+    {% if note %}<span class="list-meta">{{ note }}</span>{% endif %}
+  </div>
+  <div class="bar {{ wl.css }} dash-load-bar"><span data-pct="{{ wl.bar_pct }}"></span></div>
+</li>

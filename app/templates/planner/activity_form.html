@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}Add activity{% else %}Edit {{ activity.title }}{% endif %}{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% if activity %}{% url 'planner:activity' activity.pk %}{% else %}{% url 'planner:index' %}{% endif %}">← {% if activity %}{{ activity.title }}{% else %}Planner{% endif %}</a>
+    <h1>{% if creating %}Add activity{% else %}Edit activity{% endif %}</h1>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% include "planner/_clashes.html" with lead="Another activity uses the same venue or resource person at that time. You can still save it, or change the details first." %}
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {{ form.confirm_clash }}
+  {% include "partials/field.html" with field=form.title %}
+  {% include "partials/field.html" with field=form.category %}
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.start_date %}
+    {% include "partials/field.html" with field=form.end_date %}
+  </div>
+  <div class="grid-2">
+    {% include "partials/field.html" with field=form.start_time %}
+    {% include "partials/field.html" with field=form.end_time %}
+  </div>
+  {% include "partials/field.html" with field=form.venue %}
+  {% include "partials/field.html" with field=form.resource_person %}
+  {% include "partials/field.html" with field=form.batch %}
+  {% include "partials/field.html" with field=form.planned_hours %}
+  {% include "partials/field.html" with field=form.notes %}
+  {% if form.template %}{% include "partials/field.html" with field=form.template %}{% endif %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{% if clashes %}Save anyway{% else %}Save activity{% endif %}</button>
+    <a class="btn btn-quiet" href="{% if activity %}{% url 'planner:activity' activity.pk %}{% else %}{% url 'planner:index' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

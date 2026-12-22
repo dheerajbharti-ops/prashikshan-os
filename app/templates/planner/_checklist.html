@@ -1,0 +1,30 @@
+{% comment %}Checklist grouped by phase. `interactive` adds the tick and edit controls.{% endcomment %}
+{% for group in progress.phases %}
+<section class="stack is-tight">
+  <div class="row is-spread">
+    <h3>{{ group.phase.label }}</h3>
+    <span class="muted small">{{ group.done }} of {{ group.total }} done</span>
+  </div>
+  <span class="bar{% if group.pct == 100 %} is-ok{% endif %}" role="img" aria-label="{{ group.pct }}% done"><span data-pct="{{ group.pct }}"></span></span>
+  <ul class="list">
+    {% for item in group.items %}
+    <li{% if forloop.first and interactive %} data-tour="checklist-item"{% endif %}>
+      <div class="row">
+        {% if interactive and can_edit or interactive and item.assignee_id == user.pk %}
+        <form method="post" action="{% url 'planner:checklist_toggle' item.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-quiet btn-sm" aria-pressed="{% if item.done %}true{% else %}false{% endif %}" aria-label="{% if item.done %}Mark not done{% else %}Mark done{% endif %}: {{ item.text }}">{% if item.done %}✓ Done{% else %}Tick{% endif %}</button>
+        </form>
+        {% else %}
+        <span class="pill {% if item.done %}is-ok{% else %}is-muted{% endif %}">{% if item.done %}Done{% else %}To do{% endif %}</span>
+        {% endif %}
+        <div class="list-main">
+          <span class="list-title">{% if item.done %}<span class="diff-old">{{ item.text }}</span>{% else %}{{ item.text }}{% endif %}</span>
+          {% if item.assignee or item.due %}<span class="list-meta">{% if item.assignee %}{{ item.assignee.name }}{% endif %}{% if item.assignee and item.due %} · {% endif %}{% if item.due %}due {{ item.due|date:"j M" }}{% endif %}</span>{% endif %}
+        </div>
+      </div>
+      {% if interactive and can_edit %}<a class="btn btn-quiet btn-sm" href="{% url 'planner:checklist_edit' item.pk %}">Edit</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}

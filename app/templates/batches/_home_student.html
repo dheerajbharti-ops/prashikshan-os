@@ -1,0 +1,60 @@
+{% load org_tags %}{% comment %}First-time guide for students. The launch buttons above are the only links to the
+other systems, so the steps here name the buttons instead of repeating them. `links` holds only
+the buttons this installation shows. `uses_vault` / `uses_chat`: the vault or chat is on here AND
+this student signs in through the directory (the vault and chat open only with a directory
+account); a student with an account kept here gets one plain line instead (`local_misses`).
+A student in more than one live batch (`many`) also gets one short line per batch: its chat
+channel, its vault collection and its own lab button.{% endcomment %}
+{% if many %}
+<section class="card stack" data-home-batches>
+  <h2>Your {% term "batch" "plural_lower" %}</h2>
+  <ul class="list">
+    {% for s in my_batches %}
+    <li data-home-batch="{{ s.batch.code }}">
+      <div class="list-main">
+        <span class="list-title">{{ s.batch.code }}</span>
+        <span class="list-meta">{% if uses_chat %}Chat channel <strong>{{ s.names.chat_channel }}</strong>{% endif %}{% if uses_chat and uses_vault %} · {% endif %}{% if uses_vault %}vault collection <strong>{{ s.names.vault_collection }}</strong>{% endif %}{% if s.lab and s.lab.username %}{% if uses_chat or uses_vault %} · {% endif %}{% term "lab" "lower" %} user name <strong>{{ s.lab.username }}</strong>{% endif %}</span>
+      </div>
+      {% if s.lab %}<a class="btn btn-sm" href="{{ s.lab.url }}" target="_blank" rel="noopener">{% term "lab" %}: {{ s.batch.code }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+<section class="card stack" data-home-guide>
+  <h2>First time here?</h2>
+  <ol class="guide-steps">
+    {% if uses_vault %}<li>Select <strong>Password vault</strong> above, type your directory e-mail address and select <strong>Use single sign-on</strong>. The first time, choose a master password (write it down safely: nobody can reset it) and untick the data-breach check. Your {% term "lab" "lower" %} details are in the collection {% if names.vault_collection %}<strong>{{ names.vault_collection }}</strong>{% elif many %}of each {% term "batch" "lower" %} listed above{% else %}for your {% term "batch" "lower" %}{% endif %}; it appears a few minutes after your first vault sign-in. On a lab computer the vault's browser add-on, installed by IT, fills them in for you.</li>{% endif %}
+    {% if uses_chat %}<li>Select <strong>Chat</strong> and then <strong>Sign in with your directory account</strong>. Your {% term "batch" "lower" %} channel{% if names.chat_channel %}, <strong>{{ names.chat_channel }}</strong>,{% elif many %}s (listed above){% endif %} appear{% if not many or names.chat_channel %}s{% endif %} a few minutes after your first chat sign-in. Ask questions there.</li>{% endif %}
+    {% if links.lab_url %}<li>Select <strong>{% term "lab" %}</strong> above{% if many %} (the one for the {% term "batch" "lower" %} you are working in){% endif %} to open your exercises{% if uses_vault %} and sign in with the details from your vault{% else %}. Sign in there with the lab details your {% term "tier.instructor" "lower" %} gives you{% endif %}.</li>{% endif %}
+    {% if local_misses %}<li>{{ local_misses|join:" and " }} open{% if local_misses|length == 1 %}s{% endif %} only with a directory (organisation) account. You sign in here with an account kept on this system, so ask your {% term "tier.instructor" "lower" %} for anything you would find there.</li>{% endif %}
+    <li>Check your timetable{% if batch %} for {{ batch.code }}{% endif %} before each day.</li>
+    <li>Select <strong>My account</strong> at the top to {% if has_password %}change your password or {% endif %}see your recent sign-ins.{% if not has_password %} Your password is your directory (organisation) password: change it there.{% endif %}</li>
+  </ol>
+</section>
+{% if lab %}
+<section class="card stack" data-home-lab>
+  <h2>{% term "lab" %}: open it in {% if uses_vault %}three steps{% else %}two steps{% endif %}</h2>
+  <ol class="guide-steps">
+    {% if uses_vault %}
+    <li>Open the vault's browser add-on (its small shield icon beside the address bar) and sign in with your directory e-mail address and <strong>Use single sign-on</strong>. If the icon is missing, ask IT for the add-on, or get it from <a href="{% url 'downloads:index' %}">Downloads</a>.</li>
+    {% if labs|length > 1 %}
+    <li>Find the entry for the {% term "batch" "lower" %} you are working in. It holds your {% term "lab" "lower" %} user name and password:
+      <ul>{% for l in labs %}<li>{{ l.batch.code }}:{% if l.username %} <strong>{{ l.username }}</strong>{% endif %} in the collection <strong>{{ l.names.vault_collection }}</strong></li>{% endfor %}</ul></li>
+    <li>Select that {% term "batch" "lower" %}'s <strong>{% term "lab" %}</strong> button. It opens in a new tab: choose the entry in the add-on to fill in the sign-in page, then sign in.</li>
+    {% else %}
+    <li>Find the entry{% if lab.username %} <strong>{{ lab.username }}</strong>{% endif %} for <strong>{{ lab.batch.code }}</strong> in the collection{% if names.vault_collection %} <strong>{{ names.vault_collection }}</strong>{% elif many %} <strong>{{ lab.names.vault_collection }}</strong>{% endif %}. It holds your {% term "lab" "lower" %} user name and password.</li>
+    <li>Select <strong>{% term "lab" %}</strong> above. It opens in a new tab: choose the entry in the add-on to fill in the sign-in page, then sign in.</li>
+    {% endif %}
+    {% else %}
+    {% if labs|length > 1 %}
+    <li>Select the <strong>{% term "lab" %}</strong> button of the {% term "batch" "lower" %} you are working in. It opens in a new tab.</li>
+    <li>Sign in there with that {% term "batch" "lower" %}'s user name (listed above) and the password your {% term "tier.instructor" "lower" %} gave you.</li>
+    {% else %}
+    <li>Select <strong>{% term "lab" %}</strong> above. It opens in a new tab.</li>
+    <li>Sign in there{% if lab.username %} as <strong>{{ lab.username }}</strong>{% endif %} with the password your {% term "tier.instructor" "lower" %} gave you.</li>
+    {% endif %}
+    {% endif %}
+  </ol>
+</section>
+{% endif %}

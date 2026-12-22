@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install this server's certificate</title>
+<link rel="stylesheet" href="/helper.css">
+</head>
+<body>
+<main>
+  <h1>This server uses its own certificate. Install it once on this PC.</h1>
+  <p id="trust-status" class="status" data-probe="https://__APP_HOST__/.well-known/trust-probe.svg" role="status">Checking whether this browser already trusts the server…</p>
+
+  <section>
+    <h2>1. Download the certificate</h2>
+    <p><a class="button" href="/root-certificate.crt" download>Download root certificate</a></p>
+    <p class="warn"><strong>Compare the thumbprint before you install it.</strong> This page and the file come over plain HTTP, so on a network you do not control they could be swapped. Install the file only if its thumbprint matches the one your IT team announced:</p>
+    <dl class="prints">
+      <dt>Thumbprint (SHA-1, shown by Windows)</dt><dd><code>__SHA1__</code></dd>
+      <dt>SHA-256</dt><dd><code>__SHA256__</code></dd>
+      <dt>Valid until</dt><dd>__NOT_AFTER__</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>2. Install it on Windows (four clicks)</h2>
+    <ol>
+      <li>Open the downloaded file <code>training-server-root.crt</code>. On the <em>Details</em> tab, check that <em>Thumbprint</em> matches the one above (Windows shows it in lower case without spaces).</li>
+      <li>On the <em>General</em> tab select <em>Install Certificate…</em>, choose <em>Current User</em>, then <em>Next</em>.</li>
+      <li>Choose <em>Place all certificates in the following store</em>, <em>Browse…</em>, pick <em>Trusted Root Certification Authorities</em>, then <em>OK</em> and <em>Next</em>.</li>
+      <li>Select <em>Finish</em>, then <em>Yes</em> in the security warning. Close and reopen the browser.</li>
+    </ol>
+    <p>Firefox: open <code>about:config</code>, accept the warning, and set <code>security.enterprise_roots.enabled</code> to <code>true</code>, so that Firefox trusts the certificates Windows trusts. Restart Firefox.</p>
+    <p>For all PCs at once, IT can push the certificate by Group Policy: the Certificate page of the app has a note for IT.</p>
+  </section>
+
+  <p><a class="button primary" href="https://__APP_HOST__/">Continue to sign-in</a></p>
+</main>
+<script src="/helper.js"></script>
+</body>
+</html>

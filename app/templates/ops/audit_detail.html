@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Audit entry{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'ops:audit' %}">← Audit</a>
+  <h1>{{ event.summary|default:action_text }}</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <dl class="kv">
+    <dt>When</dt><dd>{{ event.created_at|date:"l j F Y, H:i:s" }} <span class="muted small">{% time_zone_note %}</span></dd>
+    <dt>Who</dt><dd>{% if event.actor %}{{ event.actor.name }} ({{ event.actor.username }}){% else %}System{% endif %}</dd>
+    <dt>Action</dt><dd>{{ action_text }} <span class="muted small">(code in the download: {{ event.action }})</span></dd>
+    <dt>Record</dt><dd>{{ record_text|default:"None" }}</dd>
+    <dt>From address</dt><dd>{{ event.ip|default:"Not recorded" }}</dd>
+  </dl>
+</section>
+{% if fields %}
+<section class="stack">
+  <h2>Before and after</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Changed?</th></tr></thead>
+    <tbody>
+      {% for f in fields %}
+      <tr><th scope="row">{{ f.name }}</th>
+        <td>{% if f.changed %}<span class="diff-old">{{ f.old }}</span>{% else %}{{ f.old }}{% endif %}</td>
+        <td>{% if f.changed %}<span class="diff-new">{{ f.new }}</span>{% else %}{{ f.new }}{% endif %}</td>
+        <td>{% if f.changed %}<span class="pill is-info">Changed</span>{% else %}<span class="pill is-muted">Same</span>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% else %}
+<p class="muted">This entry has no before-and-after details.</p>
+{% endif %}
+{% endblock %}

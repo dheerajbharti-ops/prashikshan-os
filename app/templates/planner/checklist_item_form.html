@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Checklist item{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{% url 'planner:activity' item.activity_id %}#checklist">← {{ item.activity.title }}</a>
+  <h1>Checklist item</h1>
+</div></div>
+{% endblock %}
+{% block content %}
+<form method="post" class="form" novalidate>{% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% include "partials/field.html" with field=form.text %}
+  {% include "partials/field.html" with field=form.phase %}
+  {% include "partials/field.html" with field=form.assignee %}
+  {% include "partials/field.html" with field=form.due %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save item</button>
+    <a class="btn btn-quiet" href="{% url 'planner:activity' item.activity_id %}#checklist">Cancel</a>
+  </div>
+</form>
+<form method="post" action="{% url 'planner:checklist_delete' item.pk %}" data-confirm="Remove this item from the checklist?">{% csrf_token %}
+  <button type="submit" class="btn btn-danger btn-sm">Remove item</button>
+</form>
+{% endblock %}

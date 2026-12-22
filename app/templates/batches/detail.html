@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}{{ batch.code }}{% endblock %}
+{% block page_head %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'batches:index' %}">← {% term "batch" "plural" %}</a>
+    <h1>{{ batch.code }}</h1>
+    <p><span class="pill {{ status_class }}">{{ batch.get_status_display }}</span> {{ batch.course_version.course.title }} · {{ batch.start_date|date:"j M Y" }} to {{ batch.end_date|date:"j M Y" }}</p>
+  </div>
+  <div class="page-actions">
+    {% if can_edit %}<a class="btn btn-quiet" href="{% url 'batches:edit' batch.code %}">Edit {% term "batch" "lower" %}</a>{% endif %}
+    {% for label in locked_moves %}{% locked label "supervisor" %}{% endfor %}
+    {% for m in moves reversed %}
+    <form method="post" action="{% url 'batches:move' batch.code %}">{% csrf_token %}
+      <input type="hidden" name="to" value="{{ m.to }}">
+      <button type="submit" class="btn {% if forloop.last %}btn-primary{% else %}btn-quiet{% endif %}"{% if m.key == "approve" %} data-tour="batch-approve"{% endif %}{% if m.key == "close" %} data-confirm="Close {{ batch.code }}? It will no longer count towards load."{% endif %}>{{ m.label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if confirm_move %}
+  <section class="card stack" id="go-live-warning" role="alert">
+    <h2>{{ batch.code }} has {{ counts.red }} critical problem{{ counts.red|pluralize }}</h2>
+    <p>Going live does not fix them. Read them first, then decide.</p>
+    <ul class="list">
+      {% for i in critical %}<li><div class="list-main"><span class="list-title">{{ i.message }}</span><span class="list-meta">{{ i.short }}</span></div><a class="btn btn-sm btn-quiet" href="{{ i.url }}">{{ i.action }}</a></li>{% endfor %}
+      {% if more_critical %}<li><div class="list-main"><span class="list-meta">and {{ more_critical }} more on the Capacity page</span></div></li>{% endif %}
+    </ul>
+    <form method="post" action="{% url 'batches:move' batch.code %}" class="row">{% csrf_token %}
+      <input type="hidden" name="to" value="{{ confirm_move.to }}">
+      <input type="hidden" name="seen_critical" value="1">
+      {% if confirm_move.override %}<div class="field"><label for="confirm-reason">Reason for the override (sent to the people concerned)</label><textarea id="confirm-reason" name="comment" rows="2" required maxlength="1000"></textarea></div>{% endif %}
+      <a class="btn btn-primary" href="{% url 'capacity:matrix' batch.code %}">Fix assignments first</a>
+      <button type="submit" class="btn btn-danger">{{ confirm_move.label }} anyway</button>
+    </form>
+  </section>
+  {% elif critical and batch.status != "closed" %}
+  <div class="banner is-danger" id="critical-warning"><span><strong>{{ counts.red }} critical problem{{ counts.red|pluralize }}</strong> in this {% term "batch" "lower" %}'s assignments{% if batch.status != "live" %}, to settle before it goes live{% endif %}: {{ critical.0.message }}{% if counts.red > 1 %} (and {{ counts.red|add:"-1" }} more){% endif %}.</span> <a href="{% url 'capacity:index' %}">See them on Capacity</a></div>
+  {% endif %}
+  <div class="stats">
+    <div class="stat"><span class="stat-label">{% term "tier.student" "plural" %}</span><span class="stat-value">{{ active_students }}</span><span class="stat-note">of {{ batch.strength }} expected</span></div>
+    <div class="stat"><span class="stat-label">Critical</span><span class="stat-value">{{ counts.red }}</span><span class="stat-note">assignment problems</span></div>
+    <div class="stat"><span class="stat-label">To check</span><span class="stat-value">{{ counts.amber }}</span><span class="stat-note">across {{ rows }} topics</span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card stack">
+      <h2>Details</h2>
+      <dl class="kv">
+        <dt>Course</dt><dd>{{ batch.course_version }}</dd>
+        <dt>{% term "senior_instructor" %}</dt><dd>{% if batch.senior_instructor %}{{ batch.senior_instructor.name }}{% else %}<span class="muted">Not set</span>{% endif %}</dd>
+        <dt>{% term "assistant_instructor" %}</dt><dd>{% if batch.assistant_instructor %}{{ batch.assistant_instructor.name }}{% else %}<span class="muted">Not set</span>{% endif %}</dd>
+        <dt>Expected {% term "tier.student" "plural_lower" %}</dt><dd>{{ batch.strength }}</dd>
+      </dl>
+    </div>
+    <div class="card stack">
+      <h2>Next steps</h2>
+      <ul class="list">
+        <li><div class="list-main"><span class="list-title">Assignments</span><span class="list-meta">{% if counts.red or counts.amber %}{{ counts.red }} critical, {{ counts.amber }} to check{% else %}All clear{% endif %}</span></div><a class="btn btn-sm" href="{% url 'capacity:matrix' batch.code %}">Open</a></li>
+        <li><div class="list-main"><span class="list-title">Onboarding</span><span class="list-meta">{% if features.sso or features.chat or features.vault %}Lists and steps for the systems beside this one{% else %}First sign-in slips and what to tell the {% term "tier.student" "plural_lower" %}{% endif %}</span></div><a class="btn btn-sm" href="{% url 'batches:onboarding' batch.code %}" data-tour="batch-onboarding">Open</a></li>
+      </ul>
+    </div>
+  </div>
+
+  {% if batch.status_note and batch.status == "draft" %}
+  <div class="banner is-warn" role="status"><span><strong>Sent back:</strong> {{ batch.status_note }}</span></div>
+  {% endif %}
+
+  {% if gate_moves %}
+  <section class="card stack" id="go-live" data-tour="batch-go-live">
+    <h2>Go-live decision</h2>
+    <p>{% if batch.course_leads.exists %}{% term "course_lead" "a_cap" %} of {{ batch.code }} approves it, or sends it back with a comment.{% else %}{{ batch.code }} has no {% term "course_lead" "lower" %} yet: approving it now is an override and needs a reason.{% endif %}</p>
+    {% for m in gate_moves %}
+    <form method="post" action="{% url 'batches:move' batch.code %}" class="stack is-tight">{% csrf_token %}
+      <input type="hidden" name="to" value="{{ m.to }}">
+      <div class="field"><label for="gate-{{ m.key }}">{% if m.override %}Reason for the override{% else %}What should change{% endif %} (sent to the people concerned)</label><textarea id="gate-{{ m.key }}" name="comment" rows="2" required maxlength="1000"></textarea></div>
+      <div class="row"><button type="submit" class="btn {% if m.override %}btn-danger{% else %}btn-quiet{% endif %}">{{ m.label }}</button></div>
+    </form>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="grid-2">
+    <section class="card stack" id="course-leads" data-tour="course-leads">
+      <h2>{% term "course_lead" "plural" %}</h2>
+      <p class="hint">Accountable for {{ batch.code }}: onboarding, go-live approval, recommending training-plan changes{% if features.vault %}, the vault collection (can manage){% endif %}{% if features.chat %}, the chat channel (channel admin){% endif %}. The {% term "senior_instructor" "lower" %} is {% if batch.senior_instructor %}{{ batch.senior_instructor.name }}{% else %}not set{% endif %}.</p>
+      {% if course_leads %}
+      <ul class="list">
+        {% for c in course_leads %}
+        <li><div class="list-main"><span class="list-title">{{ c.user.name }}</span><span class="list-meta">named by {{ c.nominated_by.name|default:"someone no longer here" }} on {{ c.created_at|date:"j M Y" }}</span></div>
+          {% if can_name_leads %}<form method="post" action="{% url 'batches:course_lead_remove' batch.code c.pk %}">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-sm" data-confirm="Remove {{ c.user.name }} as {% term 'course_lead' 'lower' %} of {{ batch.code }}?">Remove</button></form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">None named yet.</p>
+      {% endif %}
+      {% if can_name_leads %}
+        {% if proposed_lead %}
+        <form method="post" action="{% url 'batches:course_lead_add' batch.code %}" class="row">{% csrf_token %}
+          <input type="hidden" name="user" value="{{ proposed_lead.pk }}">
+          <span>Proposed: <strong>{{ proposed_lead.name }}</strong> (made this {% term "batch" "lower" %})</span>
+          <button type="submit" class="btn btn-sm btn-primary">Name</button>
+        </form>
+        {% endif %}
+        {% if lead_candidates %}
+        <form method="post" action="{% url 'batches:course_lead_add' batch.code %}" class="row">{% csrf_token %}
+          <label class="visually-hidden" for="lead-user">{% term "course_lead" %}</label>
+          <select id="lead-user" name="user" required>
+            <option value="">Choose someone</option>
+            {% for p in lead_candidates %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm">Name {% term "course_lead" "lower" %}</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card stack" id="plan-changes" data-tour="plan-changes">
+      <h2>Training-plan changes</h2>
+      <p class="hint">The {% term "senior_instructor" "lower" %} drafts and submits, {% term "course_lead" "a" %} recommends, an approving {% term "flag.supervisor" "lower" %} approves. Uses version {{ batch.course_version.label }}.</p>
+      {% for c in plan_changes %}
+      <div class="stack is-tight">
+        <div class="row is-spread"><strong>{{ c.title }}</strong> <span class="pill {% if c.status == 'approved' %}is-ok{% elif c.status == 'returned' %}is-warn{% elif c.status == 'draft' %}is-muted{% else %}is-info{% endif %}">{{ c.get_status_display }}</span></div>
+        <p class="small muted">Draft {{ c.version.label }} from {{ c.base_version.label }}{% if c.created_by %}, started by {{ c.created_by.name }}{% endif %}.{% if c.comment and c.status != "approved" %} Comment: {{ c.comment }}{% endif %}</p>
+        {% if c.steps %}<ul class="list small">{% for st in c.steps %}<li><span class="list-meta">{{ st.at|slice:":16" }} · {{ st.who }} · {{ st.step }}{% if st.comment %}: {{ st.comment }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+        <div class="row">
+          {% if c.may.edit %}<a class="btn btn-sm btn-quiet" href="{% url 'courses:detail' c.version.course.code %}?v={{ c.version.label|urlencode }}">Edit draft</a>{% endif %}
+          {% if c.may.submit %}<form method="post" action="{% url 'courses:plan_step' c.pk 'submit' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">Submit</button></form>{% endif %}
+          {% if c.may.recommend %}<form method="post" action="{% url 'courses:plan_step' c.pk 'recommend' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">Recommend</button></form>{% endif %}
+          {% if c.may.approve %}<form method="post" action="{% url 'courses:plan_step' c.pk 'approve' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary" data-confirm="Approve: {{ batch.code }} moves to version {{ c.version.label }}?">Approve</button></form>{% endif %}
+          {% if c.may.discard %}<form method="post" action="{% url 'courses:plan_step' c.pk 'discard' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-quiet" data-confirm="Discard this draft?">Discard</button></form>{% endif %}
+        </div>
+        {% if c.may.recommend or c.may.approve %}
+        <form method="post" action="{% url 'courses:plan_step' c.pk 'return' %}" class="row">{% csrf_token %}
+          <label class="visually-hidden" for="ret-{{ c.pk }}">What should change</label>
+          <input class="input" id="ret-{{ c.pk }}" name="comment" required maxlength="1000" placeholder="What should change">
+          <button type="submit" class="btn btn-sm btn-quiet">Return</button>
+        </form>
+        {% endif %}
+        {% if c.may.override %}
+        <form method="post" action="{% url 'courses:plan_step' c.pk 'override' %}" class="row">{% csrf_token %}
+          <label class="visually-hidden" for="ovr-{{ c.pk }}">Reason for the override</label>
+          <input class="input" id="ovr-{{ c.pk }}" name="comment" required maxlength="1000" placeholder="Reason for forcing it through">
+          <button type="submit" class="btn btn-sm btn-danger">Override: approve now</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="muted">No change so far.</p>
+      {% endfor %}
+      {% if can_start_change %}
+      <form method="post" action="{% url 'courses:plan_start' batch.code %}" class="row">{% csrf_token %}
+        <label class="visually-hidden" for="plan-title">What the change is</label>
+        <input class="input" id="plan-title" name="title" maxlength="200" placeholder="What the change is, in a few words">
+        <button type="submit" class="btn btn-sm">Start a change</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card stack" id="activities">
+      <div class="row is-spread">
+        <h2>Coming up</h2>
+        <a class="btn btn-quiet btn-sm" href="{% url 'planner:activity_new' %}?batch={{ batch.code|urlencode }}">Add activity</a>
+      </div>
+      {% if activities %}
+      <ul class="list">
+        {% for a in activities %}
+        <li><div class="list-main"><a class="list-title" href="{% url 'planner:activity' a.pk %}">{{ a.title }}</a>
+          <span class="list-meta">{{ a.start_date|date:"D j M" }}{% if a.end_date != a.start_date %} – {{ a.end_date|date:"D j M" }}{% endif %}{% if a.venue %} · {{ a.venue }}{% endif %}</span></div>
+          <span class="tag {{ a.category.colour_token }}">{{ a.category.label }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No activities are linked to this {% term "batch" "lower" %} yet. Link one from the Planner to see it here.</p>{% endif %}
+    </section>
+    <section class="card stack" id="tasks">
+      <h2>Open tasks</h2>
+      {% if tasks %}
+      <ul class="list">
+        {% for t in tasks %}
+        <li><div class="list-main"><a class="list-title" href="{% url 'tasks:detail' t.code %}">{{ t.code }} {{ t.title }}</a>
+          <span class="list-meta">{{ t.assignee.name }} · {% term "task.target_date" %} {{ t.target_date|date:"j M" }}</span></div>
+          <span class="pill {{ t.pill }}">{{ t.status_text }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No open tasks. Tasks raised from this {% term "batch" "lower" %}'s activities appear here.</p>{% endif %}
+    </section>
+  </div>
+
+  <section class="stack" id="students">
+    <div class="row is-spread">
+      <h2>{% term "tier.student" "plural" %}</h2>
+      {% if manage_students and import_url %}<a class="btn btn-quiet btn-sm" href="{{ import_url }}">Import {% term "tier.student" "plural_lower" %}</a>{% endif %}
+    </div>
+    {% if enrollments %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">{% term "lab" %} user name</th><th scope="col">{% term "tier.student" %} ID</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for e in enrollments %}<tr>
+        <td>{{ e.display_name|default:e.username }}</td>
+        <td>{{ e.username }}</td>
+        <td>{% if manage_students %}
+          <form method="post" action="{% url 'batches:student_lab_name' batch.code e.pk %}" class="row">{% csrf_token %}
+            <label class="visually-hidden" for="lab-{{ e.pk }}">{% term "lab" %} user name of {{ e.username }}</label>
+            <input type="text" id="lab-{{ e.pk }}" name="lab_username" value="{{ e.lab_username }}" maxlength="150" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit" class="btn btn-sm btn-quiet">Save</button>
+          </form>
+          {% else %}{{ e.lab_username|default:"" }}{% endif %}</td>
+        <td>{{ e.external_id|default:"" }}</td>
+        <td>
+          {% if manage_students %}
+          <form method="post" action="{% url 'batches:student_status' batch.code e.pk %}" class="row">{% csrf_token %}
+            <label class="visually-hidden" for="st-{{ e.pk }}">Status of {{ e.username }}</label>
+            <select id="st-{{ e.pk }}" name="status">{% for value, label in statuses %}<option value="{{ value }}"{% if value == e.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            <button type="submit" class="btn btn-sm btn-quiet">Save</button>
+          </form>
+          {% else %}{{ e.get_status_display }}{% endif %}
+        </td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <p class="muted">No {% term "tier.student" "plural_lower" %} yet.{% if manage_students %} Add them one by one below{% if import_url %}, or import a list{% endif %}.{% endif %}</p>
+    {% endif %}
+    {% if manage_students %}
+    <details class="card">
+      <summary>Add {% term "tier.student" "a" %}</summary>
+      <form method="post" action="{% url 'batches:student_add' batch.code %}" class="form" novalidate>{% csrf_token %}
+        {% for field in student_form %}{% include "partials/field.html" with field=field %}{% endfor %}
+        <div class="form-actions"><button type="submit" class="btn">Add {% term "tier.student" "lower" %}</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
+  {% if timetable %}
+  <section class="stack">
+    <h2>Timetable</h2>
+    {% include "batches/_timetable.html" %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

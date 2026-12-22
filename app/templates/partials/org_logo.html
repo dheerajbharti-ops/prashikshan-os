@@ -1,0 +1,3 @@
+{% comment %}The organisation's logo, with its dark-mode version where one was uploaded (CSS shows the
+one that suits the mode; print always uses the light one). Nothing when no logo is set.
+Use: {% include "partials/org_logo.html" with alt="" %}{% endcomment %}{% if site.org_logo_url and site.org_logo_dark_url %}<img class="org-logo logo-for-light" src="{{ site.org_logo_url }}" alt="{{ alt }}"><img class="org-logo logo-for-dark" src="{{ site.org_logo_dark_url }}" alt="{{ alt }}">{% elif site.org_logo_url %}<img class="org-logo" src="{{ site.org_logo_url }}" alt="{{ alt }}">{% elif site.org_logo_dark_url %}<img class="org-logo logo-for-dark is-only" src="{{ site.org_logo_dark_url }}" alt="{{ alt }}">{% endif %}

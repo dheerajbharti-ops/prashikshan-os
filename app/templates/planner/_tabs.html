@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Planner views">
+  <a class="tab" href="{% url 'planner:index' %}" data-tour="planner-agenda"{% if tab == "agenda" %} aria-current="true"{% endif %}>Agenda</a>
+  <a class="tab" href="{% url 'planner:month' %}" data-tour="planner-month"{% if tab == "month" %} aria-current="true"{% endif %}>Month</a>
+  <a class="tab" href="{% url 'planner:overview' %}"{% if tab == "overview" %} aria-current="true"{% endif %}>Overview</a>
+</nav>

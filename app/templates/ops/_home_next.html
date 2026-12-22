@@ -1,0 +1,15 @@
+<section class="card stack" data-tour="home-next-step" id="next-step">
+  <div class="row is-spread">
+    <div>
+      <p class="muted small">Setup is finished. Your next step</p>
+      <h2>{{ first.title }}</h2>
+    </div>
+    <a class="btn btn-primary" href="{{ first.url }}">{{ first.button }}</a>
+  </div>
+  <p class="muted">{{ first.why }}</p>
+  {% if later and not detail %}
+  <p class="muted small">{{ later|length }} more step{{ later|length|pluralize }} after this.</p>
+  {% elif later %}
+  <p class="muted small">After that:{% for item in later %}<a href="{{ item.url }}">{{ item.title }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>

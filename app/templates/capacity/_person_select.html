@@ -1,0 +1,12 @@
+{% load org_tags %}<select name="{{ name }}_{{ item.slot.row_id }}" form="matrix-form" aria-label="{{ label|resolve_terms }} for {{ item.slot.topic }}" data-tour="matrix-{{ name }}">
+  <option value="">Nobody yet</option>
+  {% if item.qualified %}<optgroup label="Qualified">
+    {% for o in item.qualified %}<option value="{{ o.id }}"{% if o.id == current %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </optgroup>{% endif %}
+  {% if item.developing %}<optgroup label="Developing in this domain">
+    {% for o in item.developing %}<option value="{{ o.id }}"{% if o.id == current %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </optgroup>{% endif %}
+  {% if item.others %}<optgroup label="Other {% term "tier.instructor" "plural_lower" %} (cross-domain)">
+    {% for o in item.others %}<option value="{{ o.id }}"{% if o.id == current %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </optgroup>{% endif %}
+</select>

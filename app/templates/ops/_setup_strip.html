@@ -1,0 +1,14 @@
+<section class="card stack" data-tour="setup-strip">
+  <div class="row is-spread">
+    <h2>Finish setting up <span class="muted small">{{ setup.count }} of {{ setup.total }} steps</span></h2>
+    <div class="row">
+      <form method="post" action="{% url 'ops:setup_dismiss' %}">{% csrf_token %}{% if on_home %}<input type="hidden" name="from" value="home">{% endif %}<button type="submit" class="btn btn-quiet" data-tour="setup-hide">Hide this</button></form>
+      {% if setup.current %}<a class="btn btn-primary" href="{% url 'ops:setup_step' setup.current %}">{% if setup.count %}Continue setup{% else %}Start setup{% endif %}</a>{% endif %}
+    </div>
+  </div>
+  {% if detail or not on_home %}
+  <ol class="steps">
+    {% for s in setup.steps %}<li class="step{% if s.state %} is-done{% endif %}"{% if s.current %} aria-current="step"{% endif %}><a href="{% url 'ops:setup_step' s.n %}">{{ s.short }}</a>{% if s.state == "skipped" %} <span class="muted">(skipped)</span>{% endif %}</li>{% endfor %}
+  </ol>
+  {% endif %}
+</section>

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load org_tags %}{% block title %}Timetable{% endblock %}
+{% block heading %}{% if batch %}Timetable: {{ batch.code }}{% elif course and version %}Timetable: {{ course.code }} {{ version.label }}{% else %}Timetable{% endif %}{% endblock %}
+{% block subtitle %}{% if tt %}<p>{{ tt.version.course.title }}, {{ tt.start|date:"j M Y" }} to {{ tt.end|date:"j M Y" }}.</p>{% else %}<p>Topics laid out on calendar days, skipping holidays and closed days.</p>{% endif %}{% endblock %}
+{% block page_actions %}{% if tt %}<button type="button" class="btn btn-quiet" data-print>Print</button>{% endif %}{% endblock %}
+{% block content %}
+{% include "courses/_nav.html" %}
+{% if not user.is_student or batches|length > 1 %}
+<div class="grid-2 no-print">
+  <form method="get" class="row">
+    <div class="field"><label for="tt-batch">{% term "batch" %}</label>
+      <select id="tt-batch" name="batch">
+        <option value="">Choose {% term "batch" "a" %}</option>
+        {% for b in batches %}<option value="{{ b.code }}"{% if b == batch %} selected{% endif %}>{{ b.code }} · {{ b.course_version.course.title }}</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="btn{% if not tt %} btn-primary{% else %} btn-quiet{% endif %}">Show timetable</button>
+  </form>
+  {% if not user.is_student %}
+  <form method="get" class="row">
+    <div class="field"><label for="tt-course">Or a course</label>
+      <select id="tt-course" name="course">{% for c in courses %}<option value="{{ c.code }}"{% if c == course %} selected{% endif %}>{{ c.code }}</option>{% endfor %}</select></div>
+    {% if version %}<input type="hidden" name="v" value="{{ version.label }}">{% endif %}
+    <div class="field"><label for="tt-start">Starting on</label>
+      <input id="tt-start" type="date" name="start" value="{{ start|date:'Y-m-d' }}"></div>
+    <button type="submit" class="btn btn-quiet">Show</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if tt %}
+  {% if tt.runs_late %}<div class="banner is-warn">The topics run until {{ tt.last_day|date:"j M Y" }}, after the {% term "batch" "lower" %}'s end date of {{ tt.end|date:"j M Y" }}. Holidays or closed days may have pushed them out.</div>{% endif %}
+  {% if tt.unplaced %}<div class="banner is-warn">{{ tt.unplaced|length }} topic{{ tt.unplaced|pluralize }} could not be given a day. Each is listed in its week below.</div>{% endif %}
+
+  <nav class="tabs no-print" aria-label="View">
+    <a class="tab" href="?{{ base_query }}&amp;view=week"{% if view == "week" %} aria-current="page"{% endif %}>Week by week</a>
+    <a class="tab" href="?{{ base_query }}&amp;view=month"{% if view == "month" %} aria-current="page"{% endif %}>Month</a>
+  </nav>
+
+  {% if view == "week" %}
+  <div class="row no-print" aria-label="Weeks">
+    {% for n in weeks %}<a class="btn btn-sm{% if n == week %} btn-primary{% else %} btn-quiet{% endif %}" href="?{{ base_query }}&amp;view=week&amp;week={{ n }}"{% if n == week %} aria-current="page"{% endif %}>Week {{ n }}</a>{% endfor %}
+  </div>
+  <h2>Week {{ week }}</h2>
+  <div class="agenda">
+    {% for d in days %}
+    <section class="agenda-day" aria-label="{{ d.date|date:'l j F Y' }}">
+      <div class="agenda-date">
+        <span class="agenda-dow">{{ d.date|date:"D" }}</span>
+        <span class="agenda-num">{{ d.date|date:"j" }}</span>
+        <span class="agenda-dow">{{ d.date|date:"M Y" }}</span>
+        {% if d.entry %}<span class="agenda-note">Day {{ d.entry.day }}</span>{% endif %}
+      </div>
+      <div class="agenda-items">
+        {% if d.entry %}
+          {% for e in d.entry.entries %}{% with row=e.row %}
+          <div class="agenda-item">
+            <span class="agenda-time">{% if e.continued %}{{ e.periods }} of {{ e.total }} periods{% else %}{{ e.periods }} period{{ e.periods|pluralize }}{% endif %}</span>
+            <span><span class="agenda-title">{{ row.topic }}</span>{% if row.detail %}<span class="agenda-meta">{{ row.detail }}</span>{% endif %}</span>
+            <span class="agenda-meta"><abbr title="{{ row.domain.name }}">{{ row.domain.code }}</abbr></span>
+          </div>
+          {% endwith %}{% endfor %}
+          {% if d.entry.over %}<p class="error">{{ d.entry.periods }} periods planned but the day has {{ d.entry.available }}.</p>{% endif %}
+        {% elif d.closed %}
+          <p class="agenda-empty">{{ d.closed }}</p>
+        {% else %}
+          <p class="agenda-empty">No topics.</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% if unplaced %}
+  <section class="card stack is-tight">
+    <h3>Not placed in week {{ week }}</h3>
+    <p class="muted">{{ unplaced.0.1 }}</p>
+    <ul>{% for row, why in unplaced %}<li>Day {{ row.day }}: {{ row.topic }} ({{ row.total_periods }} periods)</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% else %}
+  <div class="row is-spread no-print">
+    <a class="btn btn-quiet btn-sm" href="?{{ base_query }}&amp;view=month&amp;month={{ prev_month }}">Previous month</a>
+    <h2>{{ month|date:"F Y" }}</h2>
+    <a class="btn btn-quiet btn-sm" href="?{{ base_query }}&amp;view=month&amp;month={{ next_month }}">Next month</a>
+  </div>
+  <h2 class="print-only">{{ month|date:"F Y" }}</h2>
+  <div class="cal">
+    <div class="cal-head">Mon</div><div class="cal-head">Tue</div><div class="cal-head">Wed</div><div class="cal-head">Thu</div><div class="cal-head">Fri</div><div class="cal-head">Sat</div><div class="cal-head">Sun</div>
+    {% for c in cells %}
+    <div class="cal-day{% if c.out %} is-out{% endif %}{% if c.closed %} is-closed{% endif %}{% if c.today %} is-today{% endif %}">
+      <span class="cal-date">{{ c.date|date:"j" }}</span>
+      {% if c.holiday %}<span class="cal-note">{{ c.holiday }}</span>{% endif %}
+      {% for row in c.rows %}<span class="cal-event" title="{{ row.topic }} · {{ row.total_periods }} periods">{{ row.topic }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% elif awaiting %}
+  {% include "partials/empty.html" with title="Not confirmed yet" text="You are enrolled, but the dates are not confirmed yet. Your timetable appears here as soon as they are." %}
+{% elif not batches and user.is_student %}
+  {% include "partials/empty.html" with title="No timetable yet" text="Your timetable appears here once you are enrolled in {term:batch:a}. If you think you should be, ask your {term:flag.coordinator:lower}." %}
+{% elif not tt %}
+  {% include "partials/empty.html" with title="Choose what to show" text="Pick {term:batch:a} to see its topics day by day, or pick a course and a start date to try out dates before {term:batch:a} exists." %}
+{% endif %}
+{% endblock %}

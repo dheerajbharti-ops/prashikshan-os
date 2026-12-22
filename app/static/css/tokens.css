@@ -1,0 +1,766 @@
+/* Prashikshan OS — design tokens.
+   Three themes (aurora = default, ledger, slate) x two modes (light, dark).
+   "auto" follows the device.
+   Usage: <html data-theme="aurora|ledger|slate" data-mode="light|dark|auto">.
+   The same pair of attributes on any element re-themes that subtree.
+   System fonts only. No external resources. Every colour pair used by app.css
+   meets WCAG AA (checked for all six theme/mode combinations).
+
+   Each theme has a light block (structure + colour) and a dark block (colour
+   only). The dark blocks are repeated once at the end for data-mode="auto";
+   keep the two copies identical.
+
+   Accent: --accent is the one accent token. Its hover, soft and focus forms are
+   worked out from it (see "Accent family" below), so a site that sets
+   --brand-accent / --brand-accent-ink (light) and --brand-accent-dark /
+   --brand-accent-dark-ink (dark) on <html> re-colours every accent use. */
+
+:root {
+  /* Type: one scale, three weights */
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-body: var(--font-sans);
+
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-md: 1rem;        /* 16  body */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.375rem;    /* 22 */
+  --text-2xl: 1.75rem;    /* 28 */
+  --text-3xl: 2.25rem;    /* 36 */
+  --leading: 1.5;
+  --leading-tight: 1.15;
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-strong: 600;        /* rare: page titles and key figures */
+
+  /* Space (4 px grid) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+
+  /* Layout */
+  --rail-w: 15rem;
+  --page-max: 96rem;
+  --form-max: 34rem;
+  --control-h: 2.5rem;
+  --control-h-sm: 2rem;
+  --nav-h: 2.25rem;
+
+  /* Motion: one easing family, three durations.
+     --ease-out  arrivals and feedback      --dur-fast  press feedback
+     --ease      things that move on screen --dur       colour and small state changes
+     --ease-in   departures                 --dur-slow  panels, dialogs, reveals */
+  --dur-fast: 100ms;
+  --dur: 200ms;
+  --dur-slow: 360ms;
+  --dur-reveal: var(--dur-slow);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --lift: -2px;
+  --press: 0.97;
+
+  --r-pill: 62.5rem;
+  --on-scrim: rgba(255, 255, 255, 0.92);   /* the ring round a spotlit control */
+}
+
+/* Touch screens: every control is at least 44 px tall. */
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.75rem;
+    --control-h-sm: 2.75rem;
+    --nav-h: 2.75rem;
+  }
+}
+
+/* Reduced motion: nothing slides, springs or scales; what is left is a short cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 80ms;
+    --dur-slow: 120ms;
+    --lift: 0px;
+    --press: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Aurora (default) — premium, airy, soft depth, translucent chrome   */
+/* ------------------------------------------------------------------ */
+
+/* @theme aurora light */
+:root,
+[data-theme="aurora"] {
+  color-scheme: light;
+
+  --font-head: var(--font-display);
+  --head-weight: var(--w-strong);
+  --head-tracking: -0.02em;
+  --h1-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.25rem);
+  --label-case: none;
+  --label-tracking: 0;
+  --label-size: var(--text-sm);
+  --head-rule: 0 solid transparent;
+  --r-sm: 0.375rem;
+  --r-md: 0.625rem;
+  --r-lg: 1rem;
+  --r-xl: 1.25rem;
+  --r-btn: 0.625rem;
+  --glass-blur: saturate(180%) blur(20px);
+
+  --bg: #F5F5F7;
+  --bg-sunk: #EDEDF1;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0F4;
+  --surface-3: #E6E6EC;
+  --ink: #1D1D1F;
+  --ink-2: #4E4E55;
+  --ink-3: #62626A;
+  --rule: #E4E4E9;
+  --rule-strong: #7A7A84;
+  --control-bg: var(--surface);
+  --control-bg-hover: var(--surface-2);
+  --control-rule: #D5D5DC;
+
+  --accent: var(--brand-accent, #4A3FD6);
+  --accent-ink: var(--brand-accent-ink, #FFFFFF);
+
+  --ok: #1B6B3F;
+  --ok-soft: #DDF1E4;
+  --warn: #8A4B00;
+  --warn-soft: #FCEBCF;
+  --danger: #B3261E;
+  --danger-soft: #FBE0DE;
+  --info: #17608F;
+  --info-soft: #DCECF6;
+  --danger-solid: #B3261E;
+  --danger-ink: #FFFFFF;
+
+  --role-student: #1D6F77;
+  --role-instructor: #3F5873;
+  --role-admin: #8A3A66;
+
+  --cat-1: #3B5B7A;
+  --cat-2: #8A3F63;
+  --cat-3: #B04436;
+  --cat-4: #33704A;
+  --cat-5: #96590F;
+  --cat-6: #4A4F98;
+  --cat-7: #20727A;
+  --cat-8: #7D5226;
+  --cat-9: #6B6257;
+  --cat-ink: #FFFFFF;
+
+  --hero-1: #6D5EF7;
+  --hero-2: #22B8CF;
+  --hero-3: #F27BB5;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-chrome: rgba(245, 245, 247, 0.8);
+  --glass-sheet: rgba(255, 255, 255, 0.88);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(18, 18, 28, 0.4);
+  --shadow-1: 0 1px 2px rgba(20, 20, 40, 0.04), 0 8px 24px -16px rgba(20, 20, 40, 0.12);
+  --shadow-2: 0 2px 6px rgba(20, 20, 40, 0.05), 0 24px 56px -24px rgba(20, 20, 40, 0.28);
+}
+
+/* @theme aurora dark */
+[data-theme="aurora"][data-mode="dark"] {
+  color-scheme: dark;
+
+  --bg: #09090D;
+  --bg-sunk: #050508;
+  --surface: #17171D;
+  --surface-2: #22222A;
+  --surface-3: #2D2D37;
+  --ink: #F5F5F7;
+  --ink-2: #B4B4BD;
+  --ink-3: #9A9AA4;
+  --rule: #2C2C35;
+  --rule-strong: #7E7E8A;
+  --control-bg: var(--surface-2);
+  --control-bg-hover: var(--surface-3);
+  --control-rule: #3A3A45;
+
+  --accent: var(--brand-accent-dark, #A9A6FF);
+  --accent-ink: var(--brand-accent-dark-ink, #100C3A);
+
+  --ok: #7FD3A2;
+  --ok-soft: #14301F;
+  --warn: #F3B562;
+  --warn-soft: #3A2A10;
+  --danger: #FF9A92;
+  --danger-soft: #48201D;
+  --info: #8AC4EC;
+  --info-soft: #152F41;
+  --danger-solid: #F28A82;
+  --danger-ink: #2B0B09;
+
+  --role-student: #6FC0C7;
+  --role-instructor: #8FB0D0;
+  --role-admin: #D58BB0;
+
+  --cat-1: #7FA3C6;
+  --cat-2: #CF86A8;
+  --cat-3: #E0806F;
+  --cat-4: #7DBE95;
+  --cat-5: #E3A55A;
+  --cat-6: #9A9FE0;
+  --cat-7: #6FC0C7;
+  --cat-8: #C49460;
+  --cat-9: #AFA597;
+  --cat-ink: #14110D;
+
+  --hero-1: #7C6CFF;
+  --hero-2: #2DD4BF;
+  --hero-3: #FF7AC6;
+  --glass-bg: rgba(23, 23, 29, 0.7);
+  --glass-chrome: rgba(9, 9, 13, 0.76);
+  --glass-sheet: rgba(30, 30, 38, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.56);
+  --shadow-1: 0 0 0 transparent;
+  --shadow-2: 0 24px 56px -24px rgba(0, 0, 0, 0.7);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ledger — warm paper and brass, serif headings                      */
+/* ------------------------------------------------------------------ */
+
+/* @theme ledger light */
+[data-theme="ledger"] {
+  color-scheme: light;
+
+  --font-head: var(--font-serif);
+  --head-weight: var(--w-strong);
+  --head-tracking: -0.005em;
+  --h1-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.25rem);
+  --label-case: none;
+  --label-tracking: 0;
+  --label-size: var(--text-sm);
+  --head-rule: 3px double var(--rule);
+  --r-sm: 0.1875rem;
+  --r-md: 0.3125rem;
+  --r-lg: 0.5rem;
+  --r-xl: 0.625rem;
+  --r-btn: 0.3125rem;
+  --glass-blur: none;
+
+  --bg: #F5EEDD;
+  --bg-sunk: #EDE4CE;
+  --surface: #FCF8EE;
+  --surface-2: #F3EBD9;
+  --surface-3: #E9DFC9;
+  --ink: #2B1F15;
+  --ink-2: #5A4837;
+  --ink-3: #6B5843;
+  --rule: #DDD0B3;
+  --rule-strong: #8B7860;
+  --control-bg: var(--surface);
+  --control-bg-hover: var(--surface-2);
+  --control-rule: #D2C4A4;
+
+  --accent: var(--brand-accent, #76540F);
+  --accent-ink: var(--brand-accent-ink, #FFFBF0);
+
+  --ok: #2A6239;
+  --ok-soft: #DDE9D2;
+  --warn: #8C4308;
+  --warn-soft: #F6DFC0;
+  --danger: #9B3024;
+  --danger-soft: #F3D9D0;
+  --info: #2A587D;
+  --info-soft: #D9E4EC;
+  --danger-solid: #9B3024;
+  --danger-ink: #FFF8F3;
+
+  --role-student: #1F646B;
+  --role-instructor: #44546A;
+  --role-admin: #7F3760;
+
+  --cat-1: #3B5B7A;
+  --cat-2: #8A3F63;
+  --cat-3: #B04436;
+  --cat-4: #33704A;
+  --cat-5: #96590F;
+  --cat-6: #4A4F98;
+  --cat-7: #20727A;
+  --cat-8: #7D5226;
+  --cat-9: #6B6257;
+  --cat-ink: #FFFFFF;
+
+  --hero-1: #B98A2C;
+  --hero-2: #E2C079;
+  --hero-3: #B4593A;
+  --glass-bg: #FCF8EE;
+  --glass-chrome: #EDE4CE;
+  --glass-sheet: #FCF8EE;
+  --glass-edge: transparent;
+  --scrim: rgba(28, 20, 12, 0.45);
+  --shadow-1: 0 1px 0 rgba(43, 31, 21, 0.05);
+  --shadow-2: 0 1px 0 rgba(43, 31, 21, 0.06), 0 18px 40px -18px rgba(43, 31, 21, 0.4);
+}
+
+/* @theme ledger dark */
+[data-theme="ledger"][data-mode="dark"] {
+  color-scheme: dark;
+
+  --bg: #1A1510;
+  --bg-sunk: #14100B;
+  --surface: #241D16;
+  --surface-2: #2E261D;
+  --surface-3: #3A3024;
+  --ink: #F0E6D2;
+  --ink-2: #C4B49B;
+  --ink-3: #A99A80;
+  --rule: #3D3327;
+  --rule-strong: #8A7A63;
+  --control-bg: var(--surface-2);
+  --control-bg-hover: var(--surface-3);
+  --control-rule: #4A3F31;
+
+  --accent: var(--brand-accent-dark, #D9B25F);
+  --accent-ink: var(--brand-accent-dark-ink, #1E1608);
+
+  --ok: #8CC79A;
+  --ok-soft: #1F3325;
+  --warn: #F0A070;
+  --warn-soft: #40291A;
+  --danger: #F29586;
+  --danger-soft: #45211C;
+  --info: #8DBBE3;
+  --info-soft: #1C3042;
+  --danger-solid: #E88474;
+  --danger-ink: #2A0E09;
+
+  --role-student: #7CC2C4;
+  --role-instructor: #9DB3CC;
+  --role-admin: #D592B4;
+
+  --cat-1: #7FA3C6;
+  --cat-2: #CF86A8;
+  --cat-3: #E0806F;
+  --cat-4: #7DBE95;
+  --cat-5: #E3A55A;
+  --cat-6: #9A9FE0;
+  --cat-7: #6FC0C7;
+  --cat-8: #C49460;
+  --cat-9: #AFA597;
+  --cat-ink: #14110D;
+
+  --hero-1: #D9B25F;
+  --hero-2: #F0D9A0;
+  --hero-3: #D0704E;
+  --glass-bg: #241D16;
+  --glass-chrome: #14100B;
+  --glass-sheet: #241D16;
+  --glass-edge: transparent;
+  --scrim: rgba(0, 0, 0, 0.56);
+  --shadow-1: 0 0 0 transparent;
+  --shadow-2: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ */
+/* Slate — neutral, sans, compact                                     */
+/* ------------------------------------------------------------------ */
+
+/* @theme slate light */
+[data-theme="slate"] {
+  color-scheme: light;
+
+  --font-head: var(--font-sans);
+  --head-weight: var(--w-strong);
+  --head-tracking: -0.015em;
+  --h1-size: 1.75rem;
+  --label-case: none;
+  --label-tracking: 0;
+  --label-size: var(--text-sm);
+  --head-rule: 1px solid var(--rule);
+  --r-sm: 0.25rem;
+  --r-md: 0.5rem;
+  --r-lg: 0.75rem;
+  --r-xl: 0.875rem;
+  --r-btn: 0.5rem;
+  --glass-blur: none;
+
+  --bg: #F4F5F7;
+  --bg-sunk: #EBEDF0;
+  --surface: #FFFFFF;
+  --surface-2: #F0F2F5;
+  --surface-3: #E4E8ED;
+  --ink: #18202B;
+  --ink-2: #48535F;
+  --ink-3: #5A6673;
+  --rule: #DCE0E5;
+  --rule-strong: #788390;
+  --control-bg: var(--surface);
+  --control-bg-hover: var(--surface-2);
+  --control-rule: #CDD3DA;
+
+  --accent: var(--brand-accent, #2552B0);
+  --accent-ink: var(--brand-accent-ink, #FFFFFF);
+
+  --ok: #1F6B45;
+  --ok-soft: #DCEEE3;
+  --warn: #8A4B00;
+  --warn-soft: #FBE8CC;
+  --danger: #AD2F2A;
+  --danger-soft: #FADEDB;
+  --info: #1D5F8A;
+  --info-soft: #DCEAF3;
+  --danger-solid: #AD2F2A;
+  --danger-ink: #FFFFFF;
+
+  --role-student: #1D6F77;
+  --role-instructor: #4A5868;
+  --role-admin: #8A3A66;
+
+  --cat-1: #3B5B7A;
+  --cat-2: #8A3F63;
+  --cat-3: #B04436;
+  --cat-4: #33704A;
+  --cat-5: #96590F;
+  --cat-6: #4A4F98;
+  --cat-7: #20727A;
+  --cat-8: #7D5226;
+  --cat-9: #6B6257;
+  --cat-ink: #FFFFFF;
+
+  --hero-1: #2F62C9;
+  --hero-2: #58A6D8;
+  --hero-3: #8D9DB8;
+  --glass-bg: #FFFFFF;
+  --glass-chrome: #EBEDF0;
+  --glass-sheet: #FFFFFF;
+  --glass-edge: transparent;
+  --scrim: rgba(15, 20, 28, 0.45);
+  --shadow-1: 0 1px 2px rgba(24, 32, 43, 0.05);
+  --shadow-2: 0 1px 2px rgba(24, 32, 43, 0.06), 0 18px 40px -18px rgba(24, 32, 43, 0.36);
+}
+
+/* @theme slate dark */
+[data-theme="slate"][data-mode="dark"] {
+  color-scheme: dark;
+
+  --bg: #11151A;
+  --bg-sunk: #0C1014;
+  --surface: #1A2028;
+  --surface-2: #232B35;
+  --surface-3: #2D3743;
+  --ink: #E7EBF0;
+  --ink-2: #B3BCC7;
+  --ink-3: #98A4B1;
+  --rule: #2E3742;
+  --rule-strong: #7B8794;
+  --control-bg: var(--surface-2);
+  --control-bg-hover: var(--surface-3);
+  --control-rule: #3A4552;
+
+  --accent: var(--brand-accent-dark, #8DB3F2);
+  --accent-ink: var(--brand-accent-dark-ink, #0B1A33);
+
+  --ok: #7FCBA0;
+  --ok-soft: #173326;
+  --warn: #F0B060;
+  --warn-soft: #3D2C12;
+  --danger: #F2918A;
+  --danger-soft: #45201E;
+  --info: #86C0E6;
+  --info-soft: #17303F;
+  --danger-solid: #EC847C;
+  --danger-ink: #2B0B09;
+
+  --role-student: #6FC0C7;
+  --role-instructor: #A3B4C6;
+  --role-admin: #D58BB0;
+
+  --cat-1: #7FA3C6;
+  --cat-2: #CF86A8;
+  --cat-3: #E0806F;
+  --cat-4: #7DBE95;
+  --cat-5: #E3A55A;
+  --cat-6: #9A9FE0;
+  --cat-7: #6FC0C7;
+  --cat-8: #C49460;
+  --cat-9: #AFA597;
+  --cat-ink: #14110D;
+
+  --hero-1: #5B8DEB;
+  --hero-2: #7CC4EE;
+  --hero-3: #A9B8D0;
+  --glass-bg: #1A2028;
+  --glass-chrome: #0C1014;
+  --glass-sheet: #1A2028;
+  --glass-edge: transparent;
+  --scrim: rgba(0, 0, 0, 0.56);
+  --shadow-1: 0 0 0 transparent;
+  --shadow-2: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ */
+/* Auto mode: the three dark blocks again, applied when the device     */
+/* asks for dark. Keep these identical to the blocks above.            */
+/* ------------------------------------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  /* @auto aurora dark */
+  [data-theme="aurora"][data-mode="auto"] {
+    color-scheme: dark;
+
+    --bg: #09090D;
+    --bg-sunk: #050508;
+    --surface: #17171D;
+    --surface-2: #22222A;
+    --surface-3: #2D2D37;
+    --ink: #F5F5F7;
+    --ink-2: #B4B4BD;
+    --ink-3: #9A9AA4;
+    --rule: #2C2C35;
+    --rule-strong: #7E7E8A;
+    --control-bg: var(--surface-2);
+    --control-bg-hover: var(--surface-3);
+    --control-rule: #3A3A45;
+
+    --accent: var(--brand-accent-dark, #A9A6FF);
+    --accent-ink: var(--brand-accent-dark-ink, #100C3A);
+
+    --ok: #7FD3A2;
+    --ok-soft: #14301F;
+    --warn: #F3B562;
+    --warn-soft: #3A2A10;
+    --danger: #FF9A92;
+    --danger-soft: #48201D;
+    --info: #8AC4EC;
+    --info-soft: #152F41;
+    --danger-solid: #F28A82;
+    --danger-ink: #2B0B09;
+
+    --role-student: #6FC0C7;
+    --role-instructor: #8FB0D0;
+    --role-admin: #D58BB0;
+
+    --cat-1: #7FA3C6;
+    --cat-2: #CF86A8;
+    --cat-3: #E0806F;
+    --cat-4: #7DBE95;
+    --cat-5: #E3A55A;
+    --cat-6: #9A9FE0;
+    --cat-7: #6FC0C7;
+    --cat-8: #C49460;
+    --cat-9: #AFA597;
+    --cat-ink: #14110D;
+
+    --hero-1: #7C6CFF;
+    --hero-2: #2DD4BF;
+    --hero-3: #FF7AC6;
+    --glass-bg: rgba(23, 23, 29, 0.7);
+    --glass-chrome: rgba(9, 9, 13, 0.76);
+    --glass-sheet: rgba(30, 30, 38, 0.86);
+    --glass-edge: rgba(255, 255, 255, 0.08);
+    --scrim: rgba(0, 0, 0, 0.56);
+    --shadow-1: 0 0 0 transparent;
+    --shadow-2: 0 24px 56px -24px rgba(0, 0, 0, 0.7);
+  }
+
+  /* @auto ledger dark */
+  [data-theme="ledger"][data-mode="auto"] {
+    color-scheme: dark;
+
+    --bg: #1A1510;
+    --bg-sunk: #14100B;
+    --surface: #241D16;
+    --surface-2: #2E261D;
+    --surface-3: #3A3024;
+    --ink: #F0E6D2;
+    --ink-2: #C4B49B;
+    --ink-3: #A99A80;
+    --rule: #3D3327;
+    --rule-strong: #8A7A63;
+    --control-bg: var(--surface-2);
+    --control-bg-hover: var(--surface-3);
+    --control-rule: #4A3F31;
+
+    --accent: var(--brand-accent-dark, #D9B25F);
+    --accent-ink: var(--brand-accent-dark-ink, #1E1608);
+
+    --ok: #8CC79A;
+    --ok-soft: #1F3325;
+    --warn: #F0A070;
+    --warn-soft: #40291A;
+    --danger: #F29586;
+    --danger-soft: #45211C;
+    --info: #8DBBE3;
+    --info-soft: #1C3042;
+    --danger-solid: #E88474;
+    --danger-ink: #2A0E09;
+
+    --role-student: #7CC2C4;
+    --role-instructor: #9DB3CC;
+    --role-admin: #D592B4;
+
+    --cat-1: #7FA3C6;
+    --cat-2: #CF86A8;
+    --cat-3: #E0806F;
+    --cat-4: #7DBE95;
+    --cat-5: #E3A55A;
+    --cat-6: #9A9FE0;
+    --cat-7: #6FC0C7;
+    --cat-8: #C49460;
+    --cat-9: #AFA597;
+    --cat-ink: #14110D;
+
+    --hero-1: #D9B25F;
+    --hero-2: #F0D9A0;
+    --hero-3: #D0704E;
+    --glass-bg: #241D16;
+    --glass-chrome: #14100B;
+    --glass-sheet: #241D16;
+    --glass-edge: transparent;
+    --scrim: rgba(0, 0, 0, 0.56);
+    --shadow-1: 0 0 0 transparent;
+    --shadow-2: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  }
+
+  /* @auto slate dark */
+  [data-theme="slate"][data-mode="auto"] {
+    color-scheme: dark;
+
+    --bg: #11151A;
+    --bg-sunk: #0C1014;
+    --surface: #1A2028;
+    --surface-2: #232B35;
+    --surface-3: #2D3743;
+    --ink: #E7EBF0;
+    --ink-2: #B3BCC7;
+    --ink-3: #98A4B1;
+    --rule: #2E3742;
+    --rule-strong: #7B8794;
+    --control-bg: var(--surface-2);
+    --control-bg-hover: var(--surface-3);
+    --control-rule: #3A4552;
+
+    --accent: var(--brand-accent-dark, #8DB3F2);
+    --accent-ink: var(--brand-accent-dark-ink, #0B1A33);
+
+    --ok: #7FCBA0;
+    --ok-soft: #173326;
+    --warn: #F0B060;
+    --warn-soft: #3D2C12;
+    --danger: #F2918A;
+    --danger-soft: #45201E;
+    --info: #86C0E6;
+    --info-soft: #17303F;
+    --danger-solid: #EC847C;
+    --danger-ink: #2B0B09;
+
+    --role-student: #6FC0C7;
+    --role-instructor: #A3B4C6;
+    --role-admin: #D58BB0;
+
+    --cat-1: #7FA3C6;
+    --cat-2: #CF86A8;
+    --cat-3: #E0806F;
+    --cat-4: #7DBE95;
+    --cat-5: #E3A55A;
+    --cat-6: #9A9FE0;
+    --cat-7: #6FC0C7;
+    --cat-8: #C49460;
+    --cat-9: #AFA597;
+    --cat-ink: #14110D;
+
+    --hero-1: #5B8DEB;
+    --hero-2: #7CC4EE;
+    --hero-3: #A9B8D0;
+    --glass-bg: #1A2028;
+    --glass-chrome: #0C1014;
+    --glass-sheet: #1A2028;
+    --glass-edge: transparent;
+    --scrim: rgba(0, 0, 0, 0.56);
+    --shadow-1: 0 0 0 transparent;
+    --shadow-2: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Accent family: hover, soft and focus all come from --accent.        */
+/* Browsers without color-mix() keep the plain forms in the first rule.*/
+/* ------------------------------------------------------------------ */
+:root,
+[data-theme] {
+  --accent-hover: var(--accent);
+  --accent-soft: var(--surface-2);
+  --focus: var(--accent);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root,
+  [data-theme] {
+    --accent-hover: color-mix(in srgb, var(--accent) 84%, var(--ink));
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Commitment heat scale (dashboard): one hue (--info) stepping in     */
+/* lightness over the surface, so it follows every theme and dark mode.*/
+/* Over capacity is a hatch (see dashboard.css), never colour alone.   */
+/* ------------------------------------------------------------------ */
+:root,
+[data-theme] {
+  --heat-0: var(--surface-2);
+  --heat-1: var(--info-soft);
+  --heat-2: var(--accent-soft);
+  --heat-3: var(--info);
+  --heat-4: var(--ink-2);
+  --heat-over: var(--danger);
+  --heat-ink: var(--surface);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root,
+  [data-theme] {
+    --heat-1: color-mix(in srgb, var(--info) 22%, var(--surface));
+    --heat-2: color-mix(in srgb, var(--info) 45%, var(--surface));
+    --heat-3: color-mix(in srgb, var(--info) 72%, var(--surface));
+    --heat-4: color-mix(in srgb, var(--info) 100%, var(--surface));
+  }
+}
+
+/* More contrast asked for: stronger hairlines, no translucency (app.css makes the chrome solid). */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme] {
+    --rule: var(--rule-strong);
+    --ink-2: var(--ink);
+    --ink-3: var(--ink);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Density: data-density="compact" on <html> (Settings, Appearance, or */
+/* a person's own choice in My account) tightens spacing and controls. */
+/* Touch screens keep every control at least 44 px tall either way.    */
+/* ------------------------------------------------------------------ */
+[data-density="compact"] {
+  --sp-4: 0.75rem;
+  --sp-5: 1.125rem;
+  --sp-6: 1.5rem;
+  --sp-7: 2.25rem;
+  --control-h: 2.25rem;
+  --control-h-sm: 1.75rem;
+  --nav-h: 2rem;
+}
+
+@media (pointer: coarse) {
+  [data-density="compact"] {
+    --control-h: 2.75rem;
+    --control-h-sm: 2.75rem;
+    --nav-h: 2.75rem;
+  }
+}

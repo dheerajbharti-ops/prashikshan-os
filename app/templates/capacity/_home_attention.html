@@ -1,0 +1,10 @@
+<div class="card stack">
+  <div class="row is-spread">
+    <div><h2>Capacity needs attention</h2><p class="muted small">{{ counts.red }} critical · {{ counts.amber }} to check</p></div>
+    <a class="btn btn-quiet btn-sm" href="{% url 'capacity:index' %}">Open Capacity</a>
+  </div>
+  {% if detail %}
+  {% include "capacity/_issue_list.html" with tour="capacity-attention" %}
+  {% if more %}<p><a href="{% url 'capacity:index' %}">{{ more }} more in Capacity</a></p>{% endif %}
+  {% endif %}
+</div>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Planner overview{% endblock %}
+{% block heading %}Planner{% endblock %}
+{% block subtitle %}<p>The next {{ data.horizon_days }} days at a glance.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'planner:activity_new' %}" data-tour="planner-new">Add activity</a>{% endblock %}
+{% block content %}
+{% include "planner/_tabs.html" %}
+<div class="stats">
+  <div class="stat"><span class="stat-label">Upcoming activities</span><span class="stat-value">{{ data.upcoming }}</span><span class="stat-note">next {{ data.horizon_days }} days</span></div>
+  <div class="stat"><span class="stat-label">Open tasks</span><span class="stat-value">{{ data.open_tasks }}</span><a class="stat-note" href="{% url 'tasks:index' %}">See tasks</a></div>
+  <div class="stat"><span class="stat-label">Overdue tasks</span><span class="stat-value">{{ data.overdue_tasks }}</span><a class="stat-note" href="{% url 'tasks:index' %}?status=overdue">See overdue</a></div>
+  <div class="stat"><span class="stat-label">Checklists incomplete</span><span class="stat-value">{{ data.checklists_incomplete }}</span></div>
+</div>
+<div class="grid-2">
+  <section class="card">
+    <h2>By category</h2>
+    {% if data.breakdown %}
+    <div class="hbar-chart">
+      {% for b in data.breakdown %}
+      <div class="hbar-row">
+        <span class="hbar-label">{{ b.category__label }}</span>
+        <span class="hbar"><span data-pct="{{ b.pct }}"></span></span>
+        <span class="hbar-value">{{ b.n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No activities in the next {{ data.horizon_days }} days.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Next 7 days</h2>
+    {% if data.week %}
+    <ul class="list">
+      {% for a in data.week %}
+      <li><div class="list-main"><a class="list-title" href="{% url 'planner:activity' a.pk %}">{{ a.title }}</a>
+        <span class="list-meta">{{ a.start_date|date:"D j M" }}{% if a.end_date != a.start_date %} – {{ a.end_date|date:"D j M" }}{% endif %}{% if a.venue %} · {{ a.venue }}{% endif %}</span></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing in the next 7 days.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<section class="stack">
+  <div class="row is-spread"><div><h2>{{ title }} ({{ count }})</h2><p class="muted small">Open tasks with no recent update</p></div><a class="btn btn-quiet btn-sm" href="{% url 'tasks:stale' %}">Open the stale queue</a></div>
+  {% if detail %}
+  <ul class="list">
+    {% for a in alerts %}
+    <li><div class="list-main"><span class="list-title">{{ a.task.code }} {{ a.task.title }}</span><span class="list-meta">{{ a.task.assignee.name }} · stale since {{ a.raised_at|date:"j M" }}</span></div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

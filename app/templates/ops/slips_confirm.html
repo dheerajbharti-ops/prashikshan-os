@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}First sign-in slips{% endblock %}
+{% block page_head %}
+<div class="page-head"><div>
+  <a class="back-link" href="{{ back }}">← Back</a>
+  <h1>First sign-in slips{% if batch %} · {{ batch.code }}{% endif %}</h1>
+  <p class="muted">One slip per person: their user name, a temporary password{% feature "sso" %} (or, for people who sign in with their organisation account, no password){% endfeature %}, the address and the steps.</p>
+</div></div>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if too_many %}
+  <div class="banner is-warn"><span>{{ count }} people are waiting, which is more than the {{ limit }} that fit on one run. Make slips one {% term "batch" "lower" %} at a time from each {% term "batch" "lower" %}'s Onboarding page.</span></div>
+  {% elif count %}
+  <section class="card stack">
+    <p><strong>{{ count }} {{ count|pluralize:"person,people" }}</strong> {% if batch %}in this {% term "batch" "lower" %} {{ count|pluralize:"has,have" }} not signed in yet{% elif job %}{{ count|pluralize:"was,were" }} added by this import{% else %}{{ count|pluralize:"has,have" }} an account but no password yet{% endif %}. Each person who signs in with a local account gets a new temporary password, shown once on the next page for you to print.{% if directory_people %} {{ directory_people|length }} {{ directory_people|length|pluralize:"signs,sign" }} in with {{ directory_people|length|pluralize:"their organisation account and gets,their organisation accounts and get" }} a slip with no password.{% endif %}</p>
+    {% if reissue %}<div class="banner is-warn"><span>{{ reissue }} of them {{ reissue|pluralize:"was,were" }} given a slip before and {{ reissue|pluralize:"has,have" }} not used it. {{ reissue|pluralize:"That slip stops,Those slips stop" }} working.</span></div>{% endif %}
+    {% if missing %}<p class="hint">{{ missing|length }} {{ missing|length|pluralize:"person has,people have" }} no account yet. Their {{ missing|length|pluralize:"account is,accounts are" }} created now, as {% term "tier.student" "plural_lower" %}.</p>{% endif %}
+    <form method="post" class="form-actions">{% csrf_token %}
+      {% if batch %}<input type="hidden" name="batch" value="{{ batch.code }}">{% endif %}
+      {% if job %}<input type="hidden" name="job" value="{{ job.pk }}">{% endif %}
+      <button type="submit" class="btn btn-primary" data-tour="slips-make">Make {{ count }} slip{{ count|pluralize }}</button>
+      <a class="btn btn-quiet" href="{{ back }}">Cancel</a>
+    </form>
+  </section>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Name</th><th scope="col">User name</th><th scope="col">State</th></tr></thead>
+    <tbody>
+      {% for p in people %}<tr><td>{{ p.name }}</td><td>{{ p.username }}</td><td>{% if p.has_usable_password %}<span class="pill is-warn">Slip not used yet</span>{% else %}<span class="pill is-info">No password yet</span>{% endif %}</td></tr>{% endfor %}
+      {% for p in directory_people %}<tr><td>{{ p.name }}</td><td>{{ p.username }}</td><td><span class="pill is-info">Organisation account</span></td></tr>{% endfor %}
+      {% for e in missing %}<tr><td>{{ e.display_name|default:e.username }}</td><td>{{ e.username }}</td><td><span class="pill is-info">No account yet</span></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">
+    <h2>Nobody is waiting for a slip</h2>
+    <p>{% if batch %}Everyone in this {% term "batch" "lower" %} has already signed in. To help one person who lost their password, open them under Admin, then Users, and select Reset password.{% else %}Slips are for people who have an account but no password yet, for example after an import. To give one person a new password, open them and select Reset password.{% endif %}</p>
+    <a class="btn btn-primary" href="{{ back }}">Back</a>
+  </div>
+  {% endif %}
+  {% if clash %}
+  <div class="banner is-info"><span>Not included: {% for e in clash %}{{ e.username }}{% if not forloop.last %}, {% endif %}{% endfor %}. {{ clash|length|pluralize:"This user name belongs,These user names belong" }} to someone who is not {% term "tier.student" "a" %} with a password kept here, or who is deactivated.</span></div>
+  {% endif %}
+</div>
+{% endblock %}

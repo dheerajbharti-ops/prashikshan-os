@@ -1,0 +1,63 @@
+{% load static org_tags %}<!doctype html>
+<html lang="en" data-theme="{{ site.theme|default:'aurora' }}" data-mode="{{ ui.mode|default:'auto' }}" data-density="{{ ui.density|default:'comfortable' }}" data-theme-lock data-mode-server>
+<head>
+  {% include "partials/head.html" %}
+  <title>{% block title %}Home{% endblock %} · {{ site.tab_suffix }}</title>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell{% if zone %} is-zone-{{ zone }}{% endif %}">
+  <nav class="rail" aria-label="Main">
+    <a class="rail-brand" href="{% url 'home' %}">
+      <img src="{% if site.logo_url %}{{ site.logo_url }}{% else %}{% static 'brand/mark.svg' %}{% endif %}" alt="">
+      <span>{{ site.short_name }}</span>
+    </a>
+    {% for item in nav_items %}
+    {% if item.key == "ops" %}<span class="rail-label"><span class="glyph glyph-admin" aria-hidden="true"></span>Administration</span>{% endif %}
+    <a class="rail-item" href="{{ item.url }}" data-tour="nav-{{ item.key }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
+    <div class="rail-foot">
+      <label class="visually-hidden" for="mode-select">Light or dark</label>
+      <select id="mode-select" data-mode-select data-mode-url="{% url 'account_mode' %}">
+        <option value="auto">Match this device</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  </nav>
+  <header class="topbar">
+    {% include "partials/org_identity.html" with place="topbar" %}
+    <div class="topbar-who"><span class="who-name">{{ user.name }}</span>{% role_marker user %}</div>
+    <div class="topbar-actions">
+      <a class="btn btn-quiet btn-sm" href="{% url 'notifications' %}" data-tour="notifications">Notifications{% if unread_count %} <span class="count">{{ unread_count }} new</span>{% endif %}</a>
+      <a class="btn btn-quiet btn-sm" href="{% url 'guide:index' %}?page={{ page_key|urlencode }}" aria-label="Help for this page" data-tour="help">?</a>
+      <a class="btn btn-quiet btn-sm" href="{% url 'account' %}" data-tour="account">My account</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button type="submit" class="btn btn-quiet btn-sm">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <main class="page" id="main">
+    {% include "ops/_banner.html" %}
+    {% include "partials/print_head.html" %}
+    {% if zone == "restricted" %}<p class="zone-note"><span class="glyph glyph-instructor" aria-hidden="true"></span>{{ zone_words }} only</p>{% endif %}
+    {% block page_head %}
+    <div class="page-head">
+      <div>
+        {% block back %}{% endblock %}
+        <h1>{% block heading %}{% endblock %}</h1>
+        {% block subtitle %}{% endblock %}
+      </div>
+      <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+    </div>
+    {% endblock %}
+    {% block content %}{% endblock %}
+    {% include "partials/attribution.html" %}
+  </main>
+</div>
+{% include "partials/toasts.html" %}
+{% include "guide/_tour.html" %}
+{% block overlays %}{% endblock %}
+</body>
+</html>

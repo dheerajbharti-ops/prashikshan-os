@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load org_tags %}
+{% block title %}Stale tasks{% endblock %}
+{% block heading %}Tasks{% endblock %}
+{% block subtitle %}<p>Open tasks with no update for {{ site.stale_days }} days. Give each one to someone who can move it.</p>{% endblock %}
+{% block content %}
+{% include "planner/tasks/_tabs.html" with tab="stale" %}
+{% if not waiting and not escalated %}
+<div data-tour="task-stale">{% include "partials/empty.html" with title="No stale tasks" text="Tasks that go quiet for too long appear here so they can be given to someone else." %}</div>
+{% endif %}
+{% if waiting %}
+<section class="stack">
+  <h2>Waiting to be reassigned</h2>
+  <ul class="list">{% for a in waiting %}{% include "planner/tasks/_stale_row.html" with first=forloop.first %}{% endfor %}</ul>
+</section>
+{% endif %}
+{% if escalated %}
+<section class="stack">
+  <h2>Escalated to the {% term "flag.supervisor" "plural_lower" %}</h2>
+  <ul class="list">{% for a in escalated %}{% if waiting %}{% include "planner/tasks/_stale_row.html" %}{% else %}{% include "planner/tasks/_stale_row.html" with first=forloop.first %}{% endif %}{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% comment %}The header every printout carries: the organisation's logo, name and unit line, then the
+product. On paper only, unless `on_screen` (a page made for printing shows it as it will print).
+Nothing when no organisation is set, so no empty line is printed.{% endcomment %}{% if site.org_name or site.org_logo_url %}<div class="{% if on_screen %}print-head-wrap{% else %}print-only{% endif %}"><div class="print-head">
+  {% if site.org_logo_url %}<img class="org-logo" src="{{ site.org_logo_url }}" alt="">{% endif %}
+  <div>
+    {% if site.org_name %}<p class="print-head-org">{{ site.org_name }}</p>{% endif %}
+    {% if site.org_unit %}<p class="print-head-unit">{{ site.org_unit }}</p>{% endif %}
+    <p class="print-head-product">{{ site.product_name }}</p>
+  </div>
+</div></div>{% endif %}

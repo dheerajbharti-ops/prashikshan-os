@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Load · {{ person.name }}{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'capacity:load' %}?week={{ week|date:'Y-m-d' }}">← Load board</a>{% endblock %}
+{% block heading %}{{ person.name }}{% endblock %}
+{% block subtitle %}<p class="muted">Week of {{ week|date:"d M Y" }}</p>{% endblock %}
+{% block page_actions %}
+<a class="btn btn-quiet" href="?week={{ prev|date:'Y-m-d' }}">Previous week</a>
+<a class="btn btn-quiet" href="?week={{ next|date:'Y-m-d' }}">Next week</a>
+{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  <div class="card stack is-tight">
+    <div class="bar {{ load.css }}"><span data-pct="{{ load.bar_pct }}"></span></div>
+    <p><span class="pill {{ load.css }}">{{ load.word }}</span> {{ load.load|floatformat:"-1" }} of {{ load.capacity }} periods ({{ load.pct }}%)</p>
+    <dl class="kv">
+      <dt>Teaching</dt><dd>{{ load.contact }} periods</dd>
+      <dt>Preparation and development</dt><dd>{{ load.prep_dev|floatformat:"-1" }} periods ({{ load.prep|floatformat:"-1" }} preparation at {{ profile.prep_pct }}% of teaching, {{ load.development|floatformat:"-1" }} development: {{ profile.dev_periods }} a week plus development items)</dd>
+      <dt>Admin</dt><dd>{{ load.admin }} periods</dd>
+      <dt>Assigned duties</dt><dd>{{ load.duties|floatformat:"-1" }} periods{% if without_hours %} <span class="muted small">· {{ without_hours }}</span>{% endif %}</dd>
+      <dt>Capacity</dt><dd>{{ load.capacity }} periods a week</dd>
+    </dl>
+    {% for a in away %}<div class="banner is-warn">{{ a.label }} from {{ a.start|date:"d M" }} to {{ a.end|date:"d M" }}.</div>{% endfor %}
+  </div>
+  <section class="stack">
+    <h2>Topics this week</h2>
+    {% if teaching %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Topic</th><th scope="col">Role</th><th scope="col" class="num">Periods</th></tr></thead>
+      <tbody>{% for s in teaching %}<tr>
+        <td class="nowrap">{{ s.date|date:"D d M" }}</td>
+        <td><a href="{% url 'capacity:matrix' s.batch_code %}#row-{{ s.row_id }}">{{ s.topic }}</a> <span class="muted small">{{ s.batch_code }}</span></td>
+        <td>{% if s.main_id == person.pk %}Main{% else %}Standby{% endif %}</td>
+        <td class="num">{{ s.periods }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="muted small">Only topics taught as main count towards the load.</p>
+    {% else %}
+    <p class="muted">No topics this week.</p>
+    {% endif %}
+  </section>
+  {% if duties %}
+  <section class="stack">
+    <h2>Assigned duties this week</h2>
+    <ul class="list">{% for d in duties %}
+      <li><div class="list-main"><span class="list-title">{{ d.label }}</span><span class="list-meta">{{ d.kind|capfirst }} · {{ d.start|date:"d M" }} to {{ d.end|date:"d M" }} · {{ d.hours|floatformat:"-1" }} h planned in all</span></div></li>
+    {% endfor %}</ul>
+    <p class="muted small">Planned hours are shared evenly over the working days from start to end and counted at {{ period_minutes }} minutes a period.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

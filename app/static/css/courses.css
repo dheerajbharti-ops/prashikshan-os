@@ -1,0 +1,206 @@
+/* Courses: the pathway drawing. Colours come from the theme variables. */
+.pathway-wrap {
+  overflow-x: auto;
+}
+
+.pathway {
+  display: block;
+  max-width: none;
+  font-family: var(--font-sans);
+}
+
+.pathway-link {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 2;
+}
+
+.pathway-link.is-branch,
+.pathway-link.is-capsule {
+  stroke-dasharray: 6 5;
+}
+
+.pathway-arrow {
+  fill: var(--rule-strong);
+}
+
+.pathway-shape {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  transition: fill var(--dur) var(--ease-out);
+}
+
+.pathway-node.is-gate .pathway-shape {
+  fill: var(--accent-soft);
+}
+
+.pathway-node.is-branch .pathway-shape,
+.pathway-node.is-capsule .pathway-shape {
+  stroke: var(--ink-3);
+}
+
+.pathway-node.is-static .pathway-shape {
+  stroke-dasharray: 4 4;
+}
+
+.pathway-text {
+  fill: var(--ink);
+  font-size: 0.875rem;
+  font-weight: var(--w-medium);
+}
+
+a.pathway-node:hover .pathway-shape,
+a.pathway-node:focus-visible .pathway-shape {
+  fill: var(--accent-soft);
+}
+
+a.pathway-node:focus-visible {
+  outline: none;
+}
+
+a.pathway-node:focus-visible .pathway-shape {
+  stroke-width: 4;
+}
+
+@media print {
+  .pathway-shape { fill: #FFFFFF; stroke: #000000; }
+  .pathway-text { fill: #000000; }
+}
+
+/* Syllabus page (courses:detail). The switches are .chips; the rest reuses table, pill and tag. */
+.syllabus-head,
+.syllabus-changes {
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.syllabus-totals {
+  margin: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.syllabus-changes p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Show changes: a coloured left edge on a changed row. The pill beside the topic carries the
+   word and the shape, so the colour is never the only signal. */
+.table.syllabus tr.chg > :first-child {
+  border-left: 3px solid var(--chg, var(--rule-strong));
+}
+
+.table.syllabus tr.is-added { --chg: var(--ok); }
+.table.syllabus tr.is-changed { --chg: var(--info); }
+.table.syllabus tr.is-moved { --chg: var(--ink-3); }
+.table.syllabus tr.is-removed { --chg: var(--danger); }
+
+/* Show mapping: one compact strip of periods by domain, with its legend in words. */
+.domain-strip-title {
+  font-size: var(--text-md);
+}
+
+.domain-strip {
+  display: flex;
+  height: var(--sp-3);
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.domain-strip > span {
+  flex: none;
+  min-width: 2px;
+  background: var(--cat);
+}
+
+.domain-strip > span + span {
+  border-left: 1px solid var(--surface);
+}
+
+.domain-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+/* "More": one quiet menu for every other action (a details element, no script). */
+.more-menu {
+  position: relative;
+}
+
+.more-menu > summary {
+  list-style: none;
+}
+
+.more-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-menu > summary::after {
+  content: "\25BE";
+  font-size: 0.85em;
+  color: var(--ink-2);
+}
+
+.more-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--sp-1));
+  z-index: 30;
+  min-width: 16rem;
+  padding: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+
+.more-list {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-list form {
+  display: block;
+}
+
+.more-list a,
+.more-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--sp-3);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.more-list a:hover,
+.more-list button:hover {
+  background: var(--surface-2);
+}
+
+@media print {
+  .more-menu { display: none; }
+  .table.syllabus tr.chg > :first-child,
+  .domain-strip > span {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

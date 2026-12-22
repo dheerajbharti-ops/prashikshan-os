@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Trust this server{% endblock %}
+{% block back %}{% if is_super_admin %}<a class="back-link" href="{% url 'ops:certificate' %}">← Certificate</a>{% endif %}{% endblock %}
+{% block heading %}Trust this server{% endblock %}
+{% block subtitle %}<p>Install the server's root certificate once on a PC, so that browsers open {{ site.product_name }} without a warning.</p>{% endblock %}
+{% block content %}
+<div class="stack is-loose">
+  {% if mode != "builtin" %}
+  <div class="banner is-ok" role="status">This server does not use the built-in certificate at the moment, so nothing needs installing for it.</div>
+  {% endif %}
+  {% if root %}
+  <section class="card stack">
+    <h2>1. Download and compare</h2>
+    <p><a class="btn btn-primary" href="{% url 'ops:certificate_root' %}">Download root certificate</a></p>
+    <dl class="kv">
+      <dt>Thumbprint (SHA-1)</dt><dd><code>{{ root.sha1 }}</code></dd>
+      <dt>SHA-256</dt><dd><code>{{ root.sha256_grouped }}</code></dd>
+      <dt>Name</dt><dd>{{ root.subject }}</dd>
+      <dt>Valid until</dt><dd>{{ root.not_after|date:"Y-m-d" }}</dd>
+    </dl>
+    <p class="hint">Install the file only if the thumbprint Windows shows matches the one above (and the one IT announced). Windows shows it in lower case.</p>
+  </section>
+  <section class="card stack">
+    <h2>2. Install it on Windows</h2>
+    <ol class="guide-steps">
+      <li>Open the downloaded file <code>training-server-root.crt</code>. On the <em>Details</em> tab, compare <em>Thumbprint</em>.</li>
+      <li>On the <em>General</em> tab select <em>Install Certificate…</em>, choose <em>Current User</em>, then <em>Next</em>.</li>
+      <li>Choose <em>Place all certificates in the following store</em>, <em>Browse…</em>, pick <em>Trusted Root Certification Authorities</em>, <em>OK</em>, then <em>Next</em>.</li>
+      <li>Select <em>Finish</em> and <em>Yes</em> in the security warning. Close and reopen the browser.</li>
+    </ol>
+    <p><strong>Firefox:</strong> open <code>about:config</code>, accept the warning, and set <code>security.enterprise_roots.enabled</code> to <code>true</code> (Firefox then trusts what Windows trusts). Restart Firefox.</p>
+  </section>
+  <section class="card stack">
+    <h2>For IT: all PCs at once</h2>
+    <p>Group Policy: <em>Computer Configuration → Policies → Windows Settings → Security Settings → Public Key Policies → Trusted Root Certification Authorities</em>, right-click, <em>Import…</em>, select the root certificate. Firefox by policy: <em>Certificates → Use Certificates In Windows Store</em> (<code>ImportEnterpriseRoots</code>), or <code>security.enterprise_roots.enabled</code>.</p>
+    {% if is_super_admin %}<p><a class="btn btn-quiet" href="{% url 'ops:certificate_it_note' %}">Download the Group Policy note for IT</a></p>{% endif %}
+  </section>
+  {% if app_host %}<p class="hint">Before signing in, a PC can also open <code>http://{{ app_host }}/</code>: that page offers the same certificate and says whether the browser already trusts the server.</p>{% endif %}
+  {% else %}
+  <p class="muted">The server has not published its root certificate yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

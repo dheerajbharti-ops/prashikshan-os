@@ -1,0 +1,15 @@
+{% load org_tags %}{% if detail %}
+{% include "capacity/_dash_day.html" with card=card heading="Today (planned)" mine=single id="home-today" %}
+{% if flagged %}<p class="small">Over capacity this week: {% for row in flagged %}{{ row.name }} ({{ row.wl.pct }}%){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+<p><a href="{% url 'capacity:dashboard' %}">Open the dashboard</a></p>
+{% else %}
+<div class="card stack is-tight">
+  <div class="row is-spread">
+    <div><h2>Today (planned)</h2>
+      <p class="muted small">{{ card.counts.classes }} class{{ card.counts.classes|pluralize:"es" }}{% if not single %} · {{ card.counts.instructors }} {% if card.counts.instructors == 1 %}{% term "tier.instructor" "lower" %}{% else %}{% term "tier.instructor" "plural_lower" %}{% endif %} teaching{% endif %} · {{ card.counts.no_standby }} without standby{% if not single %} · {{ card.counts.unassigned }} unassigned{% endif %}{% if card.counts.off_day %} · {{ card.counts.off_day }} on a holiday or closed day{% endif %}{% if card.counts.over_day %} · <span class="dash-gap">{{ card.counts.over_day|length }} {% if card.counts.over_day|length == 1 %}{% term "batch" "lower" %}{% else %}{% term "batch" "plural_lower" %}{% endif %} with more than the day holds</span>{% endif %}{% if card.counts.no_periods %} · {{ card.counts.no_periods }} with no periods set{% endif %}</p>
+      {% if flagged %}<p class="small">{% if everyone %}Over capacity this week{% else %}My load this week{% endif %}: {% for row in flagged %}{{ row.name }} <span class="pill {{ row.wl.css }}">{{ row.wl.word }} · {{ row.wl.pct }}%</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+    <a class="btn btn-quiet btn-sm" href="{% url 'capacity:dashboard' %}">Open the dashboard</a>
+  </div>
+</div>
+{% endif %}
