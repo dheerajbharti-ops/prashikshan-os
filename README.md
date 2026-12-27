@@ -1,4 +1,6 @@
-# Prashikshan OS: offline lesson planner and timetable for schools and coaching institutes
+# Prashikshan OS: offline lesson planner and timetable for schools and coaching institutes [![CI](https://github.com/dheerajbharti-ops/prashikshan-os/actions/workflows/ci.yml/badge.svg)](https://github.com/dheerajbharti-ops/prashikshan-os/actions/workflows/ci.yml)
+
+> **My role:** I build small working systems so I can judge where technology pays off, where it breaks, and where a human approval gate has to stay. I am not applying for software engineering roles.
 
 Prashikshan OS is a self-hosted school management system for small schools, coaching institutes and training centres. It keeps lesson plans, weekly class timetables and teacher workload in one place, on one small server, with no internet connection, cloud service or monthly fee.
 
