@@ -15,10 +15,10 @@ jobs:
         edition: [standalone, full]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
@@ -31,4 +31,8 @@ jobs:
         working-directory: app
         env:
           EDITION: ${{ matrix.edition }}
+          # CI is a developer machine: development settings and a temporary data folder
+          # (the default /srv/data belongs to the appliance and the runner cannot create it).
+          DJANGO_ENV: dev
+          PRASHIKSHAN_DATA_DIR: ${{ runner.temp }}/prashikshan-data
         run: python manage.py test
